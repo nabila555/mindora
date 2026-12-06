@@ -1,0 +1,68 @@
+# CLAUDE.md
+
+Guidance for Claude Code (and other AI agents) working in this repository.
+
+@AGENTS.md
+
+## Project
+
+**Second Brain** — a personal knowledge management app (notes, quick capture, bookmarks,
+tags, collections, knowledge graph, journal, search). Read `docs/ARCHITECTURE.md` and
+`docs/DATABASE_SCHEMA.md` before changing structure or data access.
+
+## Phase control (mandatory)
+
+Development follows the phases in `docs/DEVELOPMENT_PLAN.md`. Work on **one phase at a
+time** and do not start the next phase without explicit approval from the project owner.
+Do not build features that belong to a later phase.
+
+## Stack
+
+Next.js 16 App Router · React 19 · TypeScript strict · Tailwind CSS 4 · shadcn/ui (Radix,
+Nova preset) · lucide-react · Supabase (Postgres, Auth, RLS) · Zod 4 · Vitest + RTL ·
+Playwright · npm.
+
+Next.js 16 differs from older versions (e.g. `proxy.ts` replaces `middleware.ts`,
+`cacheComponents` is on). Check `node_modules/next/dist/docs/` before using an API.
+
+## Commands
+
+```bash
+npm run dev          # dev server
+npm run lint         # ESLint
+npm run typecheck    # next typegen && tsc --noEmit
+npm run format       # Prettier
+npm test             # Vitest (run once)
+npm run test:e2e     # Playwright
+npm run build        # production build
+npm run check        # all of the above in CI order
+```
+
+## Code rules
+
+- TypeScript strict; never use `any` (lint error). Prefer `unknown` + narrowing.
+- Keep components small. UI in `features/<name>/components`, mutations in
+  `features/<name>/actions.ts` (`"use server"`), logic in `service.ts`, Zod in `schemas.ts`.
+- Server Components by default; add `"use client"` only for interactivity.
+- Validate every server action input with Zod on the server and resolve the user from the
+  session. Never trust a client-supplied `user_id`.
+- Never use the Supabase service-role / secret key in application code. RLS must protect
+  every table.
+- No fake functionality: every button must do something real. No `localStorage` in place of
+  the database.
+- Every data view needs loading, empty and error states.
+- Accessibility: semantic HTML, labelled controls, visible focus, keyboard support.
+- Add shadcn components with `npx shadcn@latest add <name>`; do not hand-copy them.
+- Use `cn()` from `@/lib/utils` for conditional classes.
+
+## Security
+
+- Never commit `.env*` files except `.env.example`. Never hardcode credentials.
+- Only `NEXT_PUBLIC_*` variables may reach the browser; never put secrets in them.
+
+## Git workflow
+
+- Conventional commits: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`.
+- Before each phase commit: lint, typecheck, tests, build, update README / CHANGELOG / docs,
+  review the diff, scan for secrets, stage only intended files.
+- Never force push. Verify that a push succeeded before reporting it.

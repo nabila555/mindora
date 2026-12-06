@@ -1,0 +1,72 @@
+# Development Plan
+
+Work proceeds one phase at a time. A phase is complete only when lint, typecheck, tests
+and the production build pass, documentation is updated, and the commit is pushed and
+verified on GitHub. The next phase starts only after explicit approval.
+
+| Phase | Name                          | Status         |
+| ----- | ----------------------------- | -------------- |
+| 0     | Planning and repository setup | ✅ Complete    |
+| 1     | UI foundation and dashboard   | ⏳ Not started |
+| 2     | Authentication and database   | ⏳ Not started |
+| 3     | Notes and quick capture       | ⏳ Not started |
+| 4     | Knowledge graph               | ⏳ Not started |
+| 5     | Search and productivity       | ⏳ Not started |
+| 6     | Quality assurance and release | ⏳ Not started |
+
+## Phase 0 — Planning and repository setup
+
+- [x] Analyse requirements and the development environment
+- [x] Architecture, folder structure and database design
+- [x] Next.js 16 (App Router, `src/`), TypeScript strict
+- [x] Tailwind CSS 4 + shadcn/ui initialised (Radix base, Nova preset)
+- [x] ESLint (Next.js + TypeScript rules, no `any`) and Prettier (+ Tailwind class sorting)
+- [x] Vitest + React Testing Library with smoke tests; Playwright configured
+- [x] Zod-validated environment module and `.env.example`
+- [x] Documentation, CLAUDE.md, GitHub templates and CI workflow
+- [x] Git initialised, GitHub repository created and pushed
+
+## Phase 1 — UI foundation and dashboard
+
+- Design tokens: colour, type scale, spacing, radius, shadow; light and dark themes
+- Theme switching (system / light / dark) without a flash on load
+- App shell: collapsible sidebar, header, mobile navigation (sheet)
+- Shared components: empty state, skeletons, confirm dialog, error state, toasts
+- Dashboard layout (real sections, populated with data from Phase 3 onwards)
+- Responsive behaviour and accessibility of the shell
+
+Data-backed screens show honest empty states until their data layer exists.
+
+## Phase 2 — Authentication and database
+
+- Supabase project setup and CLI migrations
+- `@supabase/ssr` clients (server, browser, proxy) and session refresh
+- Sign up, log in, log out, password reset
+- Protected routes
+- Full schema from [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) with RLS policies
+- Generated database types
+- Profile page
+
+## Phase 3 — Notes and quick capture
+
+- Notes CRUD, Tiptap editor, autosave with save-state indicator
+- Tags, collections, bookmarks (with metadata fetching)
+- Quick capture dialog
+
+## Phase 4 — Knowledge graph
+
+- React Flow graph of notes and links; drag, zoom, pan
+- Connect / disconnect notes; persisted links and node positions
+- Open a note from a node
+
+## Phase 5 — Search and productivity
+
+- Global full-text search and command palette
+- Tag filtering, daily journal, archive, trash, recently viewed
+- Keyboard shortcuts
+
+## Phase 6 — Quality assurance and release
+
+- Unit, integration (including RLS) and E2E tests
+- Accessibility and security reviews, performance optimisation
+- Production deployment on Vercel + Supabase
