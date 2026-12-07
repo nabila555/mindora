@@ -35,7 +35,9 @@ test("a trashed note can be undone, restored, and deleted for good", async ({ pa
 
   // Undo straight from the toast.
   await details(page).getByRole("button", { name: "Move to trash" }).click();
-  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page).toHaveURL(/\/notes$/);
+  // The toast's Undo, not the editor toolbar's.
+  await page.locator("[data-sonner-toast]").getByRole("button", { name: "Undo" }).click();
   await expect(page).toHaveURL(new RegExp(`/notes/${id}$`));
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue(title);
 
@@ -62,6 +64,7 @@ test("a trashed note can be undone, restored, and deleted for good", async ({ pa
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete forever" }).click();
   await expect(main(page).getByText(title)).toBeHidden();
 
-  const response = await page.goto(`/notes/${id}`);
-  expect(response?.status()).toBe(404);
+  // Streamed notFound(): the page says so, though the status code is already 200.
+  await page.goto(`/notes/${id}`);
+  await expect(page.getByText("Page not found")).toBeVisible();
 });

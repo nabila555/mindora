@@ -48,6 +48,8 @@ test("the journal opens on today and the dashboard links to it", async ({ page }
 });
 
 test("an invalid day is not found", async ({ page }) => {
-  const response = await page.goto("/journal/2026-02-30");
-  expect(response?.status()).toBe(404);
+  // notFound() runs inside a streamed Suspense boundary, after the 200 status was sent,
+  // so check the page rather than the status code.
+  await page.goto("/journal/2026-02-30");
+  await expect(page.getByText("Page not found")).toBeVisible();
 });

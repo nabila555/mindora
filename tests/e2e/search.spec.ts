@@ -37,8 +37,9 @@ test("the search page highlights matches and links to the note", async ({ page }
   const id = await createNote(page, title, `Look for ${word} in the results`);
 
   await page.goto("/search");
-  await main(page).getByRole("searchbox", { name: "Search your notes" }).fill(word);
-  await main(page).getByRole("button", { name: "Search" }).click();
+  const form = main(page).getByRole("search");
+  await form.getByRole("searchbox", { name: "Search your notes" }).fill(word);
+  await form.getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(new RegExp(`/search\\?q=${word}$`));
 
   const results = main(page).getByRole("list", { name: "Search results" });

@@ -129,3 +129,11 @@ describe("CommandPalette", () => {
     expect(await screen.findByText("Search isn't working right now.")).toBeInTheDocument();
   });
 });
+
+describe("CommandPalette when closed", () => {
+  it("leaves no title or description in the page", () => {
+    render(<CommandPalette />);
+    expect(screen.queryByRole("heading", { name: "Command palette" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Search your notes, jump to a page/)).not.toBeInTheDocument();
+  });
+});
