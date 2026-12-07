@@ -20,7 +20,7 @@ describe("HomePage", () => {
 
   it("links into the app", () => {
     renderWithProviders(<HomePage />);
-    expect(screen.getByRole("link", { name: /open your second brain/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /open mindora/i })).toHaveAttribute(
       "href",
       "/dashboard",
     );

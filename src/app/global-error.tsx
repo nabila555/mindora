@@ -20,7 +20,7 @@ export default function GlobalError({
     <html lang="en">
       <body className="flex min-h-svh items-center justify-center bg-background p-6 font-sans text-foreground">
         <div role="alert" className="flex max-w-sm flex-col items-center gap-3 text-center">
-          <h1 className="text-lg font-semibold">Second Brain couldn&apos;t load</h1>
+          <h1 className="text-lg font-semibold">Mindora couldn&apos;t load</h1>
           <p className="text-sm text-muted-foreground">
             An unexpected error occurred. Your data is safe.
           </p>

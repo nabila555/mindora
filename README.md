@@ -2,7 +2,7 @@
 
 > _Your mind is for having ideas, not remembering everything._
 
-Second Brain is a personal knowledge management app. Capture thoughts in seconds, write
+Mindora is a personal knowledge management app. Capture thoughts in seconds, write
 and organise notes, save useful links, keep a daily journal and explore how your ideas
 connect through an interactive knowledge graph. Everything you save is private to you.
 
@@ -77,8 +77,8 @@ user, so users can only ever reach their own data. Details are in
 ### Installation
 
 ```bash
-git clone https://github.com/nabila555/second-brain.git
-cd second-brain
+git clone https://github.com/nabila555/mindora.git
+cd mindora
 npm install
 cp .env.example .env.local   # then fill in the Supabase values, see Database setup
 npm run dev

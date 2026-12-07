@@ -24,7 +24,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthCard
       title="Welcome back"
-      description="Sign in to your second brain."
+      description="Sign in to Mindora."
       footer={
         <>
           New here?{" "}

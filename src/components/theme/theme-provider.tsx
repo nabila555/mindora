@@ -23,7 +23,7 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-const LOCAL_EVENT = "second-brain:theme-change";
+const LOCAL_EVENT = "mindora:theme-change";
 
 function subscribeToPreference(onChange: () => void) {
   const onStorage = (event: StorageEvent) => {

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Second Brain is pre-release. Security fixes are applied to the `main` branch.
+Mindora is pre-release. Security fixes are applied to the `main` branch.
 
 ## Reporting a vulnerability
 

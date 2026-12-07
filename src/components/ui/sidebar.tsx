@@ -189,7 +189,7 @@ function Sidebar({
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Navigation</SheetTitle>
-            <SheetDescription>Main navigation for Second Brain.</SheetDescription>
+            <SheetDescription>Main navigation for Mindora.</SheetDescription>
           </SheetHeader>
           <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>

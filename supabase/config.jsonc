@@ -4,7 +4,7 @@
   // https://supabase.com/docs/guides/local-development/cli/config
   // A string used to distinguish different Supabase projects on the same host. Defaults to the
   // working directory name when running `supabase init`.
-  "project_id": "second-brain",
+  "project_id": "mindora",
 
   "api": {
     "enabled": true,
@@ -289,11 +289,11 @@
       // Mirror these templates in the hosted project (Authentication > Email Templates).
       "template": {
         "confirmation": {
-          "subject": "Confirm your Second Brain account",
+          "subject": "Confirm your Mindora account",
           "content_path": "./supabase/templates/confirmation.html",
         },
         "recovery": {
-          "subject": "Reset your Second Brain password",
+          "subject": "Reset your Mindora password",
           "content_path": "./supabase/templates/recovery.html",
         },
       },

@@ -1,6 +1,6 @@
 # API Documentation
 
-Second Brain has no public REST API. The application talks to its backend through:
+Mindora has no public REST API. The application talks to its backend through:
 
 1. **Server Actions** for all mutations (create, update, delete).
 2. **Server Components** reading data directly through the Supabase server client.

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed — rename
+
+- The app is now called **Mindora** everywhere: page titles, the sidebar, sign-in pages,
+  emails, the package name and the local Supabase project id (`mindora`). Applied
+  migrations keep their original comments.
+
 ### Added — Phase 5: search and productivity
 
 - Full-text search: migration `20261209000000_search` adds `search_notes()`

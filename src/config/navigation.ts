@@ -119,7 +119,7 @@ export const accountNav: NavItem[] = [
     title: "Profile",
     href: "/profile",
     icon: UserRound,
-    description: "How you appear in Second Brain.",
+    description: "How you appear in Mindora.",
   },
 ];
 

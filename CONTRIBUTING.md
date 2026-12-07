@@ -1,6 +1,6 @@
-# Contributing to Second Brain
+# Contributing to Mindora
 
-Thanks for your interest in improving Second Brain.
+Thanks for your interest in improving Mindora.
 
 ## Getting set up
 

@@ -1,10 +1,10 @@
 # Project Overview
 
-**Second Brain** — _Your mind is for having ideas, not remembering everything._
+**Mindora** — _Your mind is for having ideas, not remembering everything._
 
 ## What it is
 
-Second Brain is a personal digital memory system: one private place to capture
+Mindora is a personal digital memory system: one private place to capture
 thoughts, write and organise notes, save useful links, keep a daily journal and
 explore how ideas connect through an interactive knowledge graph.
 

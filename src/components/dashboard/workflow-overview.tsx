@@ -23,7 +23,7 @@ const steps: ReadonlyArray<{ icon: LucideIcon; title: string; description: strin
   },
 ];
 
-/** Explains the Second Brain workflow to new users. Informational only. */
+/** Explains the Mindora workflow to new users. Informational only. */
 export function WorkflowOverview() {
   return (
     <section
@@ -31,7 +31,7 @@ export function WorkflowOverview() {
       className="rounded-xl border bg-card p-5 shadow-xs sm:p-6"
     >
       <h2 id="workflow-heading" className="text-sm font-semibold">
-        How Second Brain works
+        How Mindora works
       </h2>
       <ol className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map(({ icon: Icon, title, description }, index) => (

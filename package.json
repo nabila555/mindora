@@ -1,5 +1,5 @@
 {
-  "name": "second-brain",
+  "name": "mindora",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -68,7 +68,7 @@
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
-  "description": "Second Brain — a personal knowledge management app. Your mind is for having ideas, not remembering everything.",
+  "description": "Mindora — a personal knowledge management app. Your mind is for having ideas, not remembering everything.",
   "license": "MIT",
   "engines": {
     "node": ">=24.15.0"
