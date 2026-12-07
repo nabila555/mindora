@@ -121,7 +121,9 @@ Constraints and indexes:
 | label          | text        | optional, ≤ 80 chars              |
 | created_at     | timestamptz |                                   |
 
-Unique `(source_note_id, target_note_id)`; `note_links_not_self` forbids self-links.
+Unique `(source_note_id, target_note_id)`; `note_links_not_self` forbids self-links. The
+app treats links as undirected: it checks both directions before inserting and removes
+both when unlinking.
 
 ### `note_views`
 

@@ -77,6 +77,10 @@ npm run check        # all of the above in CI order
   component.
 - Never `fetch()` a user-supplied URL on the server directly; use the bookmark fetcher
   (`features/bookmarks/metadata.ts`), which blocks private addresses.
+- React Flow is v13: change handlers receive a changeset (`changes.applyTo(nodes)`), and
+  the CSS import is `@xyflow/react/style.css`. Keep every prop passed to `<ReactFlow>`
+  referentially stable (module constants or `useCallback`). Theme it through the `--xy-*`
+  variables in `globals.css`, not its own colour mode.
 - Schema changes go in a new file in `supabase/migrations/`, with RLS for any new table,
   tests in `tests/db/`, and updated `src/types/database.ts` (`npm run db:types`).
 - Use only the design tokens in `globals.css` (e.g. `bg-brand-subtle`, `text-muted-foreground`).

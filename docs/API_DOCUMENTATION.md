@@ -153,6 +153,19 @@ icon) are fetched on the server by `src/features/bookmarks/metadata.ts`, which:
 The originally planned `POST /api/bookmarks/metadata` route was not needed: the actions call
 the fetcher directly, so there is no public endpoint that could be abused as a proxy.
 
+### Graph and links — `src/features/graph/actions.ts`
+
+| Action                     | Input                                                   | Result                                                                                                                               |
+| -------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `linkNotesAction`          | `{ sourceId, targetId }`                                | `{ id }` of the link; an existing link in either direction is returned. `VALIDATION` for a self-link, `NOT_FOUND` for a missing note |
+| `unlinkNotesAction`        | `{ sourceId, targetId }`                                | `ok`; removes the link whichever way it was made (already gone counts as success)                                                    |
+| `searchLinkTargetsAction`  | `{ noteId, query }`                                     | Up to 8 active notes whose title contains `query` (matched literally), excluding the note itself                                     |
+| `saveGraphPositionsAction` | `[{ noteId, x, y }]` (1–500, finite, within ±1 000 000) | `ok`; upserts one row per note (the last position wins). Not revalidated                                                             |
+| `resetGraphLayoutAction`   | —                                                       | `ok`; forgets every saved position                                                                                                   |
+
+Note ids are validated as UUIDs before they are used in the PostgREST `or()` filters that
+find a link in either direction.
+
 ## Client-side persistence
 
 Only UI preferences are kept outside the database: the theme (`localStorage`) and the
@@ -161,7 +174,6 @@ sidebar state (a cookie). The Supabase session lives in HTTP cookies managed by
 
 ## Planned
 
-| Phase | Surface                            | Purpose                          |
-| ----- | ---------------------------------- | -------------------------------- |
-| 4     | Link and graph-position actions    | Connect, disconnect, save layout |
-| 5     | Search, journal, lifecycle actions | Search, archive, trash, restore  |
+| Phase | Surface                            | Purpose                         |
+| ----- | ---------------------------------- | ------------------------------- |
+| 5     | Search, journal, lifecycle actions | Search, archive, trash, restore |

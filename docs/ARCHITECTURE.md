@@ -31,8 +31,8 @@ Supabase
 | Backend          | Supabase (Postgres + Auth)                           | Managed Postgres with RLS as the security boundary.                  |
 | Auth integration | `@supabase/ssr`                                      | Cookie sessions usable in Server Components, Actions and Proxy.      |
 | Validation       | Zod 4                                                | One schema shared by forms and server actions.                       |
-| Rich text        | Tiptap (ProseMirror) — Phase 3                       | Mature, headless, stores JSON.                                       |
-| Graph            | @xyflow/react — Phase 4                              | Pan, zoom, drag and custom nodes out of the box.                     |
+| Rich text        | Tiptap 3 (ProseMirror)                               | Mature, headless, stores JSON.                                       |
+| Graph            | @xyflow/react 13                                     | Pan, zoom, drag and custom nodes out of the box.                     |
 | Testing          | Vitest + RTL (unit/integration), Playwright (E2E)    | Fast unit loop; real-browser E2E.                                    |
 | Package manager  | npm                                                  | Available everywhere; lockfile committed.                            |
 
@@ -121,6 +121,26 @@ menu, and redirects to login if there is no session.
   `useTransition` and roll back with a toast on failure.
 - **Bookmark metadata** is fetched server-side by a hardened fetcher, described in
   [API_DOCUMENTATION.md](./API_DOCUMENTATION.md).
+
+## Knowledge graph
+
+- **Data:** `loadGraph()` (`src/features/graph/service.ts`) reads the 500 most recently
+  edited active notes, the links between them and their saved positions. Links are stored
+  with a direction but shown and managed as undirected: one edge per pair, and linking two
+  notes that are already linked either way returns the existing link.
+- **Layout:** notes without a saved position are placed by `layoutGraph()`
+  (`src/features/graph/layout.ts`), a small deterministic force layout that never moves
+  saved positions. The positions it chooses are saved once, so the graph stays put as notes
+  are added. Dragged positions are saved in batches 500 ms after the last drag.
+- **Rendering:** `GraphView` is a client component around React Flow with a custom note
+  node and a floating edge that meets each card at its border. React Flow's CSS variables
+  are mapped to the app's tokens in `globals.css`, so it follows light and dark themes.
+  Props passed to `<ReactFlow>` are kept referentially stable (module constants or
+  `useCallback`), because React Flow re-syncs props whose identity changes.
+- **Keyboard and screen readers:** notes and links are focusable; Enter selects, arrow keys
+  move a note, Delete removes a selected link. A "Find a note" list centres any note and a
+  panel offers "Open note". The note page's "Linked notes" section does everything without
+  the graph.
 
 ## Design system
 

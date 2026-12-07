@@ -10,7 +10,7 @@ verified on GitHub. The next phase starts only after explicit approval.
 | 1     | UI foundation and dashboard   | ✅ Complete    |
 | 2     | Authentication and database   | ✅ Complete    |
 | 3     | Notes and quick capture       | ✅ Complete    |
-| 4     | Knowledge graph               | ⏳ Not started |
+| 4     | Knowledge graph               | ✅ Complete    |
 | 5     | Search and productivity       | ⏳ Not started |
 | 6     | Quality assurance and release | ⏳ Not started |
 
@@ -74,9 +74,15 @@ Deleting is permanent until the trash arrives in Phase 5. Tag filtering is also 
 
 ## Phase 4 — Knowledge graph
 
-- React Flow graph of notes and links; drag, zoom, pan
-- Connect / disconnect notes; persisted links and node positions
-- Open a note from a node
+- [x] React Flow graph of notes, ideas and bookmarks with their links; drag, zoom, pan,
+      minimap, themed with the design tokens
+- [x] Connect notes by dragging between them; disconnect by deleting a link (with undo)
+- [x] Positions saved after dragging; automatic, deterministic layout for new notes; reset
+- [x] Open a note by double-clicking it, or find it and use "Open note"
+- [x] "Linked notes" on every note page: search, link, unlink, without the graph
+- [x] Unit, component, database and E2E tests
+
+The graph shows the 500 most recently edited notes.
 
 ## Phase 5 — Search and productivity
 
