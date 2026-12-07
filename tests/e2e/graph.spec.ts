@@ -47,9 +47,12 @@ test("notes can be linked, arranged and opened on the graph", async ({ page }, t
   await page.goto(`/notes/${alpha}`);
   await details(page).getByRole("button", { name: "Link a note" }).click();
   await page.getByRole("textbox", { name: "Search notes to link" }).fill("Bet");
+  // The link shows at once; wait for the server to save it before reloading.
+  const linkedSaved = waitForAction(page, '"sourceId"', alpha, beta);
   await page.getByRole("button", { name: "Beta" }).click();
   const linked = details(page).getByRole("list", { name: "Linked notes" });
   await expect(linked.getByRole("link", { name: "Beta" })).toBeVisible();
+  await linkedSaved;
   await page.reload();
   await expect(linked.getByRole("link", { name: "Beta" })).toBeVisible();
 
