@@ -5,16 +5,21 @@ import { AppHeader } from "@/components/layout/app-header";
 import { AppShellSkeleton } from "@/components/layout/app-shell-skeleton";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { getCurrentProfile } from "@/features/profile/service";
 import { SIDEBAR_COOKIE_NAME } from "@/lib/sidebar";
 
-/** Reads the persisted sidebar state, so the sidebar renders open/collapsed without a jump. */
+/**
+ * Request-time part of the shell: confirms the session (redirecting to login if
+ * there is none, as a second line of defence behind the proxy), loads the
+ * profile for the user menu and reads the persisted sidebar state.
+ */
 async function AppShell({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
+  const [profile, cookieStore] = await Promise.all([getCurrentProfile(), cookies()]);
   const defaultOpen = cookieStore.get(SIDEBAR_COOKIE_NAME)?.value !== "false";
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <AppSidebar />
+      <AppSidebar user={{ displayName: profile.display_name, email: profile.email }} />
       <SidebarInset>
         <AppHeader />
         <div className="flex flex-1 flex-col">{children}</div>

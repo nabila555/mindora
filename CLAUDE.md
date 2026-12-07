@@ -32,8 +32,9 @@ npm run dev          # dev server
 npm run lint         # ESLint
 npm run typecheck    # next typegen && tsc --noEmit
 npm run format       # Prettier
-npm test             # Vitest (run once)
-npm run test:e2e     # Playwright
+npm test             # Vitest: unit + database (PGlite) tests, no services needed
+npm run test:e2e     # Playwright; needs `npm run db:start` (Docker) and env, see docs/TESTING.md
+npm run db:types     # regenerate src/types/database.ts from the local stack
 npm run build        # production build
 npm run check        # all of the above in CI order
 ```
@@ -64,6 +65,13 @@ npm run check        # all of the above in CI order
   `src/lib/sidebar.ts`).
 - With `cacheComponents`, runtime APIs (`cookies()`, `headers()`, `new Date()`) must sit
   inside a `<Suspense>` boundary or a dynamic component.
+- Get the user with `getCurrentUser()` / `requireUser()` from `@/features/auth/session`
+  (JWT-verified via `getClaims()`). Protected route prefixes live in `src/config/routes.ts`;
+  pass every `next` redirect through `safeRedirectPath()`.
+- Server actions return `ActionResult` (`@/lib/action-result`) and never throw for expected
+  failures. Forms use `useActionState` and the components in `src/components/forms`.
+- Schema changes go in a new file in `supabase/migrations/`, with RLS for any new table,
+  tests in `tests/db/`, and updated `src/types/database.ts` (`npm run db:types`).
 - Use only the design tokens in `globals.css` (e.g. `bg-brand-subtle`, `text-muted-foreground`).
   Don't add raw hex colours.
 

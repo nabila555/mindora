@@ -2,61 +2,126 @@
 
 ## Tooling
 
-| Layer       | Tool                                    | Location                               |
-| ----------- | --------------------------------------- | -------------------------------------- |
-| Unit        | Vitest + React Testing Library + jsdom  | `src/**/*.test.ts(x)` or `tests/unit/` |
-| Integration | Vitest (against a Supabase instance)    | `tests/integration/`                   |
-| End-to-end  | Playwright (Chromium desktop + Pixel 7) | `tests/e2e/`                           |
+| Layer      | Tool                                        | Location                             |
+| ---------- | ------------------------------------------- | ------------------------------------ |
+| Unit       | Vitest + React Testing Library + jsdom      | `src/**/*.test.ts(x)`, `tests/unit/` |
+| Database   | Vitest + PGlite (PostgreSQL in WebAssembly) | `tests/db/`                          |
+| End-to-end | Playwright (Chromium desktop + Pixel 7)     | `tests/e2e/`                         |
+
+Vitest runs two projects (`vitest.config.mts`): `unit` (jsdom) and `db` (Node).
 
 ## Commands
 
 ```bash
-npm test               # run unit + integration tests once
+npm test               # unit + database tests once; needs no services
+npm run test:db        # database tests only
 npm run test:watch     # watch mode
 npm run test:e2e       # Playwright (builds and starts the app automatically)
 npm run check          # lint + typecheck + format check + tests + build
 ```
 
-Before the first E2E run, install the browsers once:
+## Database tests
+
+`tests/db/harness.ts` starts an in-process PostgreSQL (PGlite), loads
+`tests/db/supabase-stub.sql` (Supabase's `anon` / `authenticated` / `service_role` roles,
+`auth.users`, `auth.uid()` / `auth.role()` / `auth.jwt()` and Supabase's default grants),
+then applies every file in `supabase/migrations/` in order.
+
+- `asUser(id, fn)` runs `fn` as the `authenticated` role with that user's JWT claims, inside
+  a transaction that is rolled back. `asUserCommit` keeps the changes. `asAnon` runs as a
+  signed-out visitor.
+- `schema.test.ts` covers the sign-up trigger, constraints, journal uniqueness, search and
+  `updated_at`.
+- `rls.test.ts` proves isolation: signed-out visitors are refused on every table, users see
+  and change only their own rows, forged `user_id`s are rejected, and relationships cannot
+  point at another user's rows.
+
+The stub only reproduces what the migrations depend on. The real Supabase stack is
+exercised by the E2E suite.
+
+## End-to-end tests
+
+E2E runs against a production build and a **local** Supabase stack:
 
 ```bash
-npx playwright install --with-deps chromium
+npx playwright install --with-deps chromium   # first time only
+npm run db:start                              # Docker must be running
+npx supabase status -o env                    # copy the values below
 ```
 
-Set `PLAYWRIGHT_BASE_URL` to run E2E tests against an already-running or deployed app.
+Put these in `.env.local` (Next.js reads it), and export the E2E-only ones in the shell
+that runs Playwright:
+
+| Variable                               | Value from `supabase status -o env` |
+| -------------------------------------- | ----------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | `API_URL`                           |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `PUBLISHABLE_KEY`                   |
+| `E2E_SUPABASE_SERVICE_ROLE_KEY`        | `SERVICE_ROLE_KEY`                  |
+| `E2E_MAILPIT_URL` (optional)           | `MAILPIT_URL`                       |
+
+Then `npm run test:e2e`.
+
+- The `setup` project (`auth.setup.ts`) creates a confirmed user through the Auth admin
+  API, signs in through the login form and saves the session to `playwright/.auth/`
+  (git-ignored). The `chromium` and `mobile` projects start from that session.
+- `tests/e2e/support/supabase.ts` holds the admin and Mailpit helpers. They **refuse any
+  non-local URL**, so they can never create users in a hosted project. Every test user
+  gets a unique `@example.test` address.
+- Auth emails are read from Mailpit, so sign-up confirmation and password reset are tested
+  end to end with the real links.
+
+Set `PLAYWRIGHT_BASE_URL` to run against an already-running app.
 
 ## Conventions
 
 - Test behaviour through accessible queries (`getByRole`, `getByLabelText`), not class names.
 - Async Server Components cannot be rendered by Vitest; cover them with E2E tests.
+- Server actions are unit-tested with `@/lib/supabase/server` and `next/navigation`
+  mocked; `server-only` is stubbed in `tests/setup.ts`.
 - Business logic in `service.ts` and Zod schemas gets unit tests.
-- RLS policies get integration tests that prove user A cannot read or write user B's rows.
+- RLS rules get database tests that prove user A cannot read or write user B's rows.
+- In E2E, scope `alert` / `status` queries to `main`: Next.js adds its own `role="alert"`
+  route announcer.
 - Never commit real credentials in fixtures.
 
 ## Current coverage
 
 ### Unit (Vitest)
 
-| Suite                                           | What it checks                                                     |
-| ----------------------------------------------- | ------------------------------------------------------------------ |
-| `src/lib/env.test.ts`                           | Environment validation: valid, defaults, readable errors           |
-| `src/lib/theme.test.ts`                         | Preference parsing, resolution, applying, and the pre-paint script |
-| `src/config/navigation.test.ts`                 | Unique routes, active-route matching, lookups                      |
-| `src/components/theme/theme-provider.test.tsx`  | System default, persistence, `<html>` class, settings picker       |
-| `src/components/shared/confirm-dialog.test.tsx` | Confirm, cancel, pending state, error keeps the dialog open        |
-| `src/components/shared/states.test.tsx`         | Empty, error and upcoming-section states                           |
-| `src/app/(marketing)/page.test.tsx`             | Landing heading, tagline and link into the app                     |
+| Suite                                              | What it checks                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------ |
+| `src/lib/env.test.ts`                              | Environment validation: valid, defaults, readable errors                 |
+| `src/lib/theme.test.ts`                            | Preference parsing, resolution, applying, and the pre-paint script       |
+| `src/lib/action-result.test.ts`                    | Result helpers, Zod field errors, form field reading                     |
+| `src/config/navigation.test.ts`                    | Unique routes, active-route matching, lookups                            |
+| `src/config/routes.test.ts`                        | Open-redirect protection, protected / guest-only routes, proxy decisions |
+| `src/features/auth/schemas.test.ts`                | Email normalisation, password policy, friendly auth error messages       |
+| `src/features/auth/actions.test.ts`                | Sign in / up / out, password reset (no account enumeration), update      |
+| `src/features/auth/components/login-form.test.tsx` | Labels, field and form errors, accessible descriptions                   |
+| `src/features/profile/actions.test.ts`             | Signed-out refusal, ignores client `user_id`, validation, DB errors      |
+| `src/features/profile/timezones.test.ts`           | Time zone validation and options; user-menu initials                     |
+| `src/app/auth/confirm/route.test.ts`               | Token-hash and PKCE links, invalid links, no off-site redirects          |
+| `src/components/theme/theme-provider.test.tsx`     | System default, persistence, `<html>` class, settings picker             |
+| `src/components/shared/confirm-dialog.test.tsx`    | Confirm, cancel, pending state, error keeps the dialog open              |
+| `src/components/shared/states.test.tsx`            | Empty, error and upcoming-section states                                 |
+| `src/app/(marketing)/page.test.tsx`                | Landing heading, tagline and link into the app                           |
 
-Shared test helpers live in `tests/utils/`: `renderWithProviders` and a `matchMedia` stub
-(`mediaState.prefersDark` simulates the OS theme).
+### Database (Vitest + PGlite)
+
+| Suite                     | What it checks                                                  |
+| ------------------------- | --------------------------------------------------------------- |
+| `tests/db/schema.test.ts` | RLS enabled everywhere, profile trigger, constraints, search    |
+| `tests/db/rls.test.ts`    | Anonymous refusal, per-user isolation, same-owner relationships |
 
 ### End-to-end (Playwright, desktop Chromium + Pixel 7)
 
-| Suite                         | What it checks                                                                            |
-| ----------------------------- | ----------------------------------------------------------------------------------------- |
-| `tests/e2e/home.spec.ts`      | Landing → dashboard; 404 page with a way back                                             |
-| `tests/e2e/app-shell.spec.ts` | Sidebar navigation and `aria-current`; `Ctrl+B` collapse persists (desktop); mobile sheet |
-| `tests/e2e/theme.spec.ts`     | Follows the OS; header menu and settings switch themes; dark applied before hydration     |
+| Suite                         | What it checks                                                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tests/e2e/auth.setup.ts`     | Signs in the shared test user                                                                                                              |
+| `tests/e2e/auth.spec.ts`      | Redirect to login and back; sign-up with email confirmation; wrong password; sign out; password reset by email; invalid link; profile edit |
+| `tests/e2e/home.spec.ts`      | Landing → dashboard; 404 page with a way back                                                                                              |
+| `tests/e2e/app-shell.spec.ts` | Sidebar navigation and `aria-current`; `Ctrl+B` collapse persists (desktop); mobile sheet                                                  |
+| `tests/e2e/theme.spec.ts`     | Follows the OS; header menu and settings switch themes; dark applied before hydration                                                      |
 
 Desktop-only and mobile-only tests are skipped on the other project on purpose.
 
@@ -64,6 +129,10 @@ Desktop-only and mobile-only tests are skipped on the other project on purpose.
 
 `.github/workflows/ci.yml` runs on every push and pull request to `main`:
 
-1. **quality:** install → lint → typecheck → format check → unit tests → production build
-2. **e2e** (after quality passes): install Chromium → Playwright against a production
-   build. The HTML report is uploaded as an artifact if the job fails.
+1. **quality:** install → lint → typecheck → format check → unit and database tests →
+   production build. Needs no services.
+2. **e2e** (after quality passes): starts a local Supabase stack with the Supabase CLI
+   (auth, REST, gateway and Mailpit only), regenerates `src/types/database.ts` from the
+   migrations and typechecks against it (uploaded as the `database-types` artifact; a
+   warning appears if it differs from the committed file), then runs Playwright against a
+   production build. The HTML report and the auth container logs are kept if it fails.

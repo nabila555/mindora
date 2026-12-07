@@ -6,6 +6,35 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added — Phase 2: authentication and database
+
+- Supabase CLI project (`supabase/config.jsonc`): email confirmation required, password
+  policy (8+ characters, letters and digits), redirect URLs and branded email templates.
+- Initial migration with the full schema: `profiles`, `notes` (single table for notes,
+  ideas, bookmarks and journal entries, with a weighted full-text search vector),
+  `collections`, `tags`, `note_tags`, `note_links`, `note_views`, `graph_positions`.
+- Row Level Security on every table, no access for signed-out requests, owner-only
+  policies, and composite foreign keys so rows can only reference rows of the same user.
+- Sign-up trigger that creates the profile from sign-up metadata (name, time zone).
+- `@supabase/ssr` server and proxy clients; `proxy.ts` refreshes the session and protects
+  routes, with server-side checks in the app layout and pages as a second line.
+- Sign up, email confirmation, sign in, sign out, forgot and reset password, with
+  accessible forms, friendly error messages, no account enumeration and safe `?next=`
+  redirects. `/auth/confirm` route handler for email links (token hash and PKCE).
+- Profile page (name, time zone) and a user menu in the sidebar.
+- `ActionResult` helpers for server actions; shared `FormField`, `SubmitButton` and
+  `FormMessage` components.
+- Database tests that apply the migrations to PGlite and prove the RLS rules (38 tests);
+  unit tests for routing, schemas, actions, the confirm route and the login form.
+- E2E auth flows (sign-up with the real confirmation email, reset password, sign out,
+  profile) against a local Supabase stack; existing E2E specs now run signed in.
+- CI starts a local Supabase stack for E2E and checks the database types against the
+  migrations. New scripts: `test:db`, `db:start`, `db:stop`, `db:reset`, `db:types`.
+
+### Fixed
+
+- `FormField` no longer points `aria-describedby` at a hint that is hidden by an error.
+
 ### Added — Phase 1: UI foundation and dashboard
 
 - Design tokens: cool neutral palette with a single indigo brand accent, success/warning
