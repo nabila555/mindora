@@ -42,6 +42,11 @@ export const updateNoteSchema = z.object({
   collectionId: idSchema.nullable().optional(),
 });
 
+export const archiveSchema = z.object({
+  id: idSchema,
+  archived: z.boolean(),
+});
+
 export const noteTagSchema = z.object({
   noteId: idSchema,
   tagId: idSchema,

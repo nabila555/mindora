@@ -22,9 +22,15 @@ vi.mock("@/lib/supabase/server", () => ({
 import {
   addTagByNameAction,
   createNoteAction,
-  deleteNoteAction,
+  deleteNoteForeverAction,
+  emptyTrashAction,
+  listRecentNotesAction,
+  recordViewAction,
   quickCaptureAction,
+  restoreNoteAction,
   saveNoteAction,
+  setArchivedAction,
+  trashNoteAction,
   updateNoteAction,
 } from "./actions";
 
@@ -58,7 +64,11 @@ describe("signed-out callers", () => {
   it.each([
     ["saveNoteAction", () => saveNoteAction({ id: NOTE_ID, title: "", content: doc })],
     ["updateNoteAction", () => updateNoteAction({ id: NOTE_ID, isPinned: true })],
-    ["deleteNoteAction", () => deleteNoteAction(NOTE_ID)],
+    ["trashNoteAction", () => trashNoteAction(NOTE_ID)],
+    ["restoreNoteAction", () => restoreNoteAction(NOTE_ID)],
+    ["deleteNoteForeverAction", () => deleteNoteForeverAction(NOTE_ID)],
+    ["emptyTrashAction", () => emptyTrashAction()],
+    ["setArchivedAction", () => setArchivedAction({ id: NOTE_ID, archived: true })],
     ["createNoteAction", () => createNoteAction(null, form({}))],
     ["quickCaptureAction", () => quickCaptureAction(null, form({ text: "hi" }))],
   ])("%s refuses without touching the database", async (_name, call) => {
@@ -152,12 +162,120 @@ describe("updateNoteAction", () => {
   });
 });
 
-describe("deleteNoteAction", () => {
-  it("deletes by id", async () => {
+describe("trash and archive", () => {
+  it("moves a note to the trash instead of deleting it", async () => {
     const db = useDb({ notes: { data: [{ id: NOTE_ID }], error: null } });
-    expect((await deleteNoteAction(NOTE_ID)).ok).toBe(true);
+    expect((await trashNoteAction(NOTE_ID)).ok).toBe(true);
+    expect(db.called("notes", "delete")).toHaveLength(0);
+    const [changes] = db.called("notes", "update")[0] as [Record<string, unknown>];
+    expect(changes).toMatchObject({ is_pinned: false });
+    expect(typeof changes.deleted_at).toBe("string");
+    expect(db.called("notes", "is")).toContainEqual(["deleted_at", null]);
+    expect(mocks.revalidatePath).toHaveBeenCalled();
+  });
+
+  it("restores a trashed note", async () => {
+    const db = useDb({ notes: { data: [{ id: NOTE_ID }], error: null } });
+    expect((await restoreNoteAction(NOTE_ID)).ok).toBe(true);
+    expect(db.called("notes", "update")[0]).toEqual([{ deleted_at: null }]);
+    expect(db.called("notes", "not")).toContainEqual(["deleted_at", "is", null]);
+  });
+
+  it("explains a journal day that is already taken when restoring", async () => {
+    useDb({ notes: { data: null, error: { code: "23505", message: "duplicate" } } });
+    const result = await restoreNoteAction(NOTE_ID);
+    expect(result.ok === false && result.error.code).toBe("CONFLICT");
+  });
+
+  it("only deletes notes for good once they are in the trash", async () => {
+    const db = useDb({ notes: { data: [{ id: NOTE_ID }], error: null } });
+    expect((await deleteNoteForeverAction(NOTE_ID)).ok).toBe(true);
     expect(db.called("notes", "delete")).toHaveLength(1);
     expect(db.called("notes", "eq")[0]).toEqual(["id", NOTE_ID]);
+    expect(db.called("notes", "not")).toContainEqual(["deleted_at", "is", null]);
+  });
+
+  it("empties the trash and reports how many notes went", async () => {
+    const db = useDb({ notes: { data: [{ id: NOTE_ID }, { id: OTHER_USER }], error: null } });
+    expect(await emptyTrashAction()).toEqual({ ok: true, data: { count: 2 } });
+    expect(db.called("notes", "not")).toContainEqual(["deleted_at", "is", null]);
+  });
+
+  it("archives and unarchives", async () => {
+    const db = useDb({
+      notes: [
+        { data: [{ id: NOTE_ID }], error: null },
+        { data: [{ id: NOTE_ID }], error: null },
+      ],
+    });
+    await setArchivedAction({ id: NOTE_ID, archived: true });
+    await setArchivedAction({ id: NOTE_ID, archived: false });
+    const [archive, unarchive] = db.called("notes", "update") as [Record<string, unknown>][];
+    expect(typeof archive![0].archived_at).toBe("string");
+    expect(unarchive![0]).toEqual({ archived_at: null });
+  });
+
+  it("validates the archive input", async () => {
+    const db = useDb();
+    const result = await setArchivedAction({ id: NOTE_ID, archived: "yes" });
+    expect(result.ok === false && result.error.code).toBe("VALIDATION");
+    expect(db.calls).toHaveLength(0);
+  });
+});
+
+describe("recently viewed", () => {
+  it("records a view without refreshing other pages", async () => {
+    const db = useDb({ note_views: { data: null, error: null } });
+    expect((await recordViewAction(NOTE_ID)).ok).toBe(true);
+    const [row, options] = db.called("note_views", "upsert")[0] as [
+      Record<string, unknown>,
+      unknown,
+    ];
+    expect(row).toMatchObject({ note_id: NOTE_ID });
+    expect(row).not.toHaveProperty("user_id");
+    expect(options).toEqual({ onConflict: "user_id,note_id" });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("refuses an invalid id", async () => {
+    const db = useDb();
+    const result = await recordViewAction("nope");
+    expect(result.ok === false && result.error.code).toBe("VALIDATION");
+    expect(db.calls).toHaveLength(0);
+  });
+
+  it("lists recent notes with display titles, skipping trashed ones", async () => {
+    const db = useDb({
+      note_views: {
+        data: [
+          {
+            viewed_at: "2026-12-07T10:00:00Z",
+            notes: {
+              id: NOTE_ID,
+              kind: "journal",
+              title: "",
+              excerpt: null,
+              url: null,
+              url_meta: null,
+              journal_date: "2026-12-07",
+              is_pinned: false,
+              collection_id: null,
+              archived_at: null,
+              deleted_at: null,
+              updated_at: "2026-12-07T10:00:00Z",
+            },
+          },
+        ],
+        error: null,
+      },
+      note_tags: { data: [], error: null },
+    });
+    const result = await listRecentNotesAction();
+    expect(result).toEqual({
+      ok: true,
+      data: [{ id: NOTE_ID, kind: "journal", title: "Monday, December 7, 2026" }],
+    });
+    expect(db.called("note_views", "is")).toContainEqual(["notes.deleted_at", null]);
   });
 });
 

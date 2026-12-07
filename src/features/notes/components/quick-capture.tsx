@@ -21,6 +21,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { FormState } from "@/lib/action-result";
+import { useAppEvent } from "@/lib/app-events";
 import { cn } from "@/lib/utils";
 
 import { quickCaptureAction } from "../actions";
@@ -107,6 +108,7 @@ function CaptureForm({ onSaved }: { onSaved: (id: string) => void }) {
 export function QuickCapture() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  useAppEvent("open-capture", () => setOpen(true));
 
   const onSaved = useCallback(
     (id: string) => {

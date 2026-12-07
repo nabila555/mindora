@@ -82,7 +82,7 @@ test("tags can be added to a note, renamed and deleted", async ({ page }) => {
   await expect(main(page).getByText(`#${renamed}`)).toBeHidden();
 });
 
-test("a note can join a collection, be pinned, and be deleted", async ({ page }) => {
+test("a note can join a collection, be pinned, and be moved to the trash", async ({ page }) => {
   const collection = unique("Project");
   await page.goto("/collections");
   await main(page)
@@ -111,10 +111,12 @@ test("a note can join a collection, be pinned, and be deleted", async ({ page })
   const pinned = main(page).getByRole("region", { name: "Pinned" });
   await pinned.getByRole("link", { name: new RegExp(title) }).click();
 
-  await details(page).getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await details(page).getByRole("button", { name: "Move to trash" }).click();
   await expect(page).toHaveURL(/\/notes$/);
+  await expect(page.getByText("Note moved to the trash")).toBeVisible();
   await expect(main(page).getByRole("link", { name: new RegExp(title) })).toBeHidden();
+
+  // Trashed notes leave their collection too.
 
   await page.goto("/collections");
   await main(page)

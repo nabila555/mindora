@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { Archive, ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,14 +12,23 @@ import { NoteLinks } from "@/features/graph/components/note-links";
 import { listLinkedNotes } from "@/features/graph/service";
 import { NoteDetails } from "@/features/notes/components/note-details";
 import { NoteEditor } from "@/features/notes/components/note-editor";
+import { RecordView } from "@/features/notes/components/record-view";
 import { idSchema } from "@/features/notes/schemas";
 import { getNote } from "@/features/notes/service";
+import { listHrefFor, type NoteKind } from "@/features/notes/types";
 import { getCurrentProfile } from "@/features/profile/service";
 import { listTags } from "@/features/tags/service";
 import { formatDateTime } from "@/lib/dates";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Note" };
+
+const BACK_LABELS: Record<NoteKind, string> = {
+  note: "Notes",
+  idea: "Notes",
+  bookmark: "Bookmarks",
+  journal: "Journal",
+};
 
 function NoteSkeleton() {
   return (
@@ -56,13 +65,11 @@ async function Note({ params }: { params: PageProps<"/notes/[id]">["params"] }) 
   ]);
   if (!note) notFound();
 
-  const back =
-    note.kind === "bookmark"
-      ? { href: "/bookmarks", label: "Bookmarks" }
-      : { href: "/notes", label: "Notes" };
+  const back = { href: listHrefFor(note), label: BACK_LABELS[note.kind] };
 
   return (
     <>
+      <RecordView noteId={note.id} />
       <Link
         href={back.href}
         className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
@@ -70,6 +77,15 @@ async function Note({ params }: { params: PageProps<"/notes/[id]">["params"] }) 
         <ArrowLeft className="size-4" aria-hidden />
         {back.label}
       </Link>
+      {note.archivedAt ? (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-sm text-muted-foreground"
+        >
+          <Archive className="size-4 shrink-0" aria-hidden />
+          This note is archived. It stays out of your lists but can still be found in search.
+        </p>
+      ) : null}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <NoteEditor
           noteId={note.id}
@@ -84,6 +100,7 @@ async function Note({ params }: { params: PageProps<"/notes/[id]">["params"] }) 
             id: note.id,
             kind: note.kind,
             isPinned: note.isPinned,
+            isArchived: note.archivedAt !== null,
             collectionId: note.collectionId,
             tags: note.tags,
           }}

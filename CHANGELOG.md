@@ -6,6 +6,38 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added — Phase 5: search and productivity
+
+- Full-text search: migration `20261209000000_search` adds `search_notes()`
+  (`security invoker`, so RLS applies) over the existing `search_vector`. Words match by
+  prefix and stem, every word is required, archived notes rank last and trashed notes are
+  never returned. Input is reduced to letters and digits, so it can't inject tsquery
+  syntax. Matches are marked with control characters and highlighted with React, never by
+  rendering HTML.
+- `/search` page (works without JavaScript) and a command palette on `Ctrl/⌘+K` or the
+  header Search button: live note results, recently viewed notes, actions and every page.
+- Trash: notes are moved to the trash instead of deleted, with Undo. The trash page
+  restores notes, deletes them for good or empties the trash, each behind a confirmation.
+- Archive: archive and unarchive from a note's details; archived notes leave every list
+  but stay in search and on the archive page.
+- Daily journal: one page per day, opening on today in your time zone, with previous / next
+  / today navigation, recent days, and a "Today's journal" card on the dashboard.
+- Tag filtering: `/notes?tag=…` with tag chips above the notes list; tag names on the tags
+  page link to it.
+- Recently viewed: opening a note records it; shown on the dashboard and in the palette.
+- Keyboard shortcuts: `/` search, `C` capture, `N` new note, `G` then a letter to go to
+  a page, `?` for help. Ignored while typing and while a dialog is open; can be turned off
+  in Settings (a per-device preference).
+- Tests: lifecycle, search, journal and recently-viewed actions; date helpers; snippet
+  highlighting; the palette, shortcuts and trash components; database tests for search,
+  the journal rule, the trash and `note_views`; E2E journeys for each feature.
+
+### Changed
+
+- "Delete" on a note is now "Move to trash". Deleting for good happens only from the trash.
+- Moving a note to the trash or the archive unpins it.
+- The placeholder `UpcomingSection` is gone: every page in the navigation is real.
+
 ### Added — Phase 4: knowledge graph
 
 - Graph page (React Flow 13): every active note, idea and bookmark as a card, links as

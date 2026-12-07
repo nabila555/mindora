@@ -1,6 +1,7 @@
 "use client";
 
 import { Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -91,7 +92,13 @@ export function TagRow({ id, name, noteCount }: TagRowProps) {
         </form>
       ) : (
         <>
-          <span className="min-w-0 flex-1 truncate font-medium">#{name}</span>
+          <Link
+            href={`/notes?tag=${id}`}
+            className="min-w-0 flex-1 truncate rounded-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={`Show notes tagged #${name}`}
+          >
+            #{name}
+          </Link>
           <span className="text-sm text-muted-foreground">{usage}</span>
           <div className="flex gap-1">
             <Button

@@ -156,6 +156,18 @@ underlying tables applies. Only `authenticated` may select from them.
 Added in `20261208000000_note_listing.sql`, together with `notes.excerpt`, which lets list
 views show a preview without loading every document.
 
+### Functions
+
+Added in `20261209000000_search.sql`. Both are callable by `authenticated` only.
+
+| Function                            | Returns                                                                              | Purpose                                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `search_query(raw text)`            | `tsquery` or null                                                                    | Prefix query from at most 8 words of letters and digits; anything else in the input is ignored, so it can't inject tsquery syntax                                  |
+| `search_notes(query, result_limit)` | id, kind, title, url, url_meta, journal_date, is_archived, updated_at, snippet, rank | `security invoker` full-text search over `search_vector`. No trashed notes; archived notes last; limit clamped to 1–50; snippet marks matches with U+0001 / U+0002 |
+
+The same migration adds partial indexes for the trash (`user_id, deleted_at desc`) and the
+archive (`user_id, archived_at desc`).
+
 ## Security model
 
 ### Row Level Security
@@ -206,6 +218,11 @@ committed file. `src/types/db.ts` has the `Tables<…>` helpers.
 
 ## Lifecycle
 
-- **Archive:** sets `archived_at`; hidden from default views, findable through a filter.
-- **Trash:** sets `deleted_at` (soft delete); restorable.
-- **Permanent delete:** hard `delete` behind a confirmation dialog; cascades to join rows.
+- **Archive:** sets `archived_at` and unpins; hidden from lists, shown on `/archive`, still
+  found by search (ranked last).
+- **Trash:** sets `deleted_at` and unpins (soft delete); tags and links are kept, so a
+  restore brings everything back. Restoring a journal page fails with a unique violation
+  if the day already has a page outside the trash.
+- **Permanent delete:** a hard `delete` that only matches notes already in the trash,
+  behind a confirmation dialog; cascades to tags, links, views and positions. "Empty
+  trash" does the same for every trashed note of the user.

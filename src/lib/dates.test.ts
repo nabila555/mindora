@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDateTime, formatEdited } from "./dates";
+import {
+  addDays,
+  formatDateTime,
+  formatEdited,
+  formatJournalDate,
+  isIsoDate,
+  todayIn,
+} from "./dates";
 
 const now = new Date("2026-12-07T15:00:00Z");
 const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
@@ -29,5 +36,41 @@ describe("formatEdited", () => {
 describe("formatDateTime", () => {
   it("formats in the given time zone", () => {
     expect(formatDateTime("2026-12-07T15:00:00Z", "Asia/Tokyo")).toBe("Dec 8, 2026, 12:00 AM");
+  });
+});
+
+describe("todayIn", () => {
+  it("is the calendar day in the user's time zone", () => {
+    expect(todayIn("UTC", now)).toBe("2026-12-07");
+    expect(todayIn("Pacific/Kiritimati", now)).toBe("2026-12-08");
+    expect(todayIn("America/Los_Angeles", new Date("2026-12-07T05:00:00Z"))).toBe("2026-12-06");
+  });
+});
+
+describe("isIsoDate", () => {
+  it.each(["2026-12-07", "2024-02-29", "1900-01-01"])("accepts %s", (value) => {
+    expect(isIsoDate(value)).toBe(true);
+  });
+
+  it.each(["2026-02-29", "2026-13-01", "2026-12-7", "07-12-2026", "2026-12-07T00:00", "", "x"])(
+    "rejects %j",
+    (value) => {
+      expect(isIsoDate(value)).toBe(false);
+    },
+  );
+});
+
+describe("addDays", () => {
+  it("moves across months, years and leap days", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2024-03-01", -1)).toBe("2024-02-29");
+    expect(addDays("2026-12-07", 0)).toBe("2026-12-07");
+  });
+});
+
+describe("formatJournalDate", () => {
+  it("writes the day out without shifting it by time zone", () => {
+    expect(formatJournalDate("2026-12-07")).toBe("Monday, December 7, 2026");
+    expect(formatJournalDate("2026-12-07", "short")).toBe("Mon, Dec 7");
   });
 });

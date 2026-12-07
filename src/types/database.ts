@@ -389,6 +389,22 @@ export type Database = {
     };
     Functions: {
       is_valid_timezone: { Args: { tz: string }; Returns: boolean };
+      search_notes: {
+        Args: { query: string; result_limit?: number };
+        Returns: {
+          id: string;
+          is_archived: boolean;
+          journal_date: string;
+          kind: Database["public"]["Enums"]["note_kind"];
+          rank: number;
+          snippet: string;
+          title: string;
+          updated_at: string;
+          url: string;
+          url_meta: Json;
+        }[];
+      };
+      search_query: { Args: { raw: string }; Returns: unknown };
     };
     Enums: {
       note_kind: "note" | "idea" | "bookmark" | "journal";

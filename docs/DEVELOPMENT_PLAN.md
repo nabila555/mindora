@@ -70,7 +70,7 @@ A browser Supabase client was not needed yet and is deferred until a feature use
 - [x] Unit tests (actions, editor content, autosave, metadata fetcher), database tests for
       the listing views, E2E journeys
 
-Deleting is permanent until the trash arrives in Phase 5. Tag filtering is also Phase 5.
+Phase 5 replaced permanent deletion with the trash and added tag filtering.
 
 ## Phase 4 — Knowledge graph
 
@@ -86,9 +86,17 @@ The graph shows the 500 most recently edited notes.
 
 ## Phase 5 — Search and productivity
 
-- Global full-text search and command palette
-- Tag filtering, daily journal, archive, trash, recently viewed
-- Keyboard shortcuts
+- [x] Full-text search (`search_notes()`, prefix and stem matching, highlighted snippets)
+      on a `/search` page and in a `Ctrl/⌘+K` command palette
+- [x] Tag filtering on the notes list
+- [x] Daily journal: one page per day, day-to-day navigation, dashboard card
+- [x] Archive and trash: archive / unarchive, move to trash with undo, restore, delete for
+      good, empty trash
+- [x] Recently viewed notes on the dashboard and in the palette
+- [x] Keyboard shortcuts with a help dialog and a setting to turn single keys off
+- [x] Unit, component, database and E2E tests
+
+Search returns at most 50 results and reads the first 8 words of a query.
 
 ## Phase 6 — Quality assurance and release
 

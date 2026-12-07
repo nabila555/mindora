@@ -1,18 +1,22 @@
 "use client";
 
-import { Pin, PinOff, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Pin, PinOff, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useOptimistic, useTransition } from "react";
+import { useId, useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { selectClassName } from "@/lib/form-styles";
 import { cn } from "@/lib/utils";
 
-import { deleteNoteAction, updateNoteAction } from "../actions";
-import { KIND_LABELS, type NoteKind, type TagRef } from "../types";
+import {
+  restoreNoteAction,
+  setArchivedAction,
+  trashNoteAction,
+  updateNoteAction,
+} from "../actions";
+import { KIND_LABELS, listHrefFor, type NoteKind, type TagRef } from "../types";
 import { TagPicker } from "./tag-picker";
 
 type NoteDetailsProps = {
@@ -20,6 +24,7 @@ type NoteDetailsProps = {
     id: string;
     kind: NoteKind;
     isPinned: boolean;
+    isArchived: boolean;
     collectionId: string | null;
     tags: TagRef[];
   };
@@ -40,6 +45,7 @@ export function NoteDetails({ note, collections, allTags, children, footer }: No
     { kind: note.kind, isPinned: note.isPinned, collectionId: note.collectionId },
     (current, change) => ({ ...current, ...change }),
   );
+  const [busy, setBusy] = useState(false);
   const kindId = useId();
   const collectionId = useId();
 
@@ -52,11 +58,40 @@ export function NoteDetails({ note, collections, allTags, children, footer }: No
     });
   }
 
-  async function remove() {
-    const result = await deleteNoteAction(note.id);
-    if (!result.ok) throw new Error(result.error.message);
-    toast.success(`${KIND_LABELS[note.kind]} deleted`);
-    router.push(note.kind === "bookmark" ? "/bookmarks" : "/notes");
+  const label = KIND_LABELS[note.kind];
+
+  async function moveToTrash() {
+    setBusy(true);
+    const result = await trashNoteAction(note.id);
+    if (!result.ok) {
+      setBusy(false);
+      toast.error(result.error.message);
+      return;
+    }
+    toast.success(`${label} moved to the trash`, {
+      action: {
+        label: "Undo",
+        onClick: async () => {
+          const restored = await restoreNoteAction(note.id);
+          if (!restored.ok) toast.error(restored.error.message);
+          else router.push(`/notes/${note.id}`);
+        },
+      },
+    });
+    router.push(listHrefFor(note));
+  }
+
+  async function toggleArchived() {
+    setBusy(true);
+    const archived = !note.isArchived;
+    const result = await setArchivedAction({ id: note.id, archived });
+    setBusy(false);
+    if (!result.ok) {
+      toast.error(result.error.message);
+      return;
+    }
+    toast.success(archived ? `${label} archived` : `${label} moved out of the archive`);
+    router.refresh();
   }
 
   const canChangeKind = note.kind === "note" || note.kind === "idea";
@@ -107,40 +142,46 @@ export function NoteDetails({ note, collections, allTags, children, footer }: No
       {children}
 
       <div className="flex flex-col gap-2 border-t pt-4">
+        {note.isArchived ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-pressed={meta.isPinned}
+            className={cn("justify-start", meta.isPinned && "border-brand/40 text-brand")}
+            onClick={() =>
+              update(
+                { isPinned: !meta.isPinned },
+                meta.isPinned ? "Unpinned from dashboard" : "Pinned to dashboard",
+              )
+            }
+          >
+            {meta.isPinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
+            {meta.isPinned ? "Unpin from dashboard" : "Pin to dashboard"}
+          </Button>
+        )}
         <Button
           type="button"
           variant="outline"
           size="sm"
-          aria-pressed={meta.isPinned}
-          className={cn("justify-start", meta.isPinned && "border-brand/40 text-brand")}
-          onClick={() =>
-            update(
-              { isPinned: !meta.isPinned },
-              meta.isPinned ? "Unpinned from dashboard" : "Pinned to dashboard",
-            )
-          }
+          className="justify-start"
+          disabled={busy}
+          onClick={toggleArchived}
         >
-          {meta.isPinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
-          {meta.isPinned ? "Unpin from dashboard" : "Pin to dashboard"}
+          {note.isArchived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
+          {note.isArchived ? "Unarchive" : "Archive"}
         </Button>
-        <ConfirmDialog
-          trigger={
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="justify-start text-destructive hover:text-destructive"
-            >
-              <Trash2 aria-hidden />
-              Delete
-            </Button>
-          }
-          title={`Delete this ${KIND_LABELS[note.kind].toLowerCase()}?`}
-          description="It will be removed permanently, together with its tags and links. This can't be undone."
-          confirmLabel="Delete"
-          destructive
-          onConfirm={remove}
-        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="justify-start text-destructive hover:text-destructive"
+          disabled={busy}
+          onClick={moveToTrash}
+        >
+          <Trash2 aria-hidden />
+          Move to trash
+        </Button>
       </div>
 
       {footer}

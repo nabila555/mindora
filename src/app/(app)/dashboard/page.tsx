@@ -1,4 +1,4 @@
-import { BookOpen, FileText, Lightbulb, Pin, type LucideIcon } from "lucide-react";
+import { Eye, FileText, Lightbulb, Pin, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -8,9 +8,10 @@ import { WorkflowOverview } from "@/components/dashboard/workflow-overview";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TodayJournal } from "@/features/journal/components/today-journal";
 import { NewNoteButton } from "@/features/notes/components/new-note-button";
 import { NoteList } from "@/features/notes/components/note-list";
-import { listNotes, type ListNotesOptions } from "@/features/notes/service";
+import { listNotes, listRecentlyViewed, type ListNotesOptions } from "@/features/notes/service";
 import { getCurrentProfile } from "@/features/profile/service";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -54,6 +55,32 @@ async function SectionList({ options, label, empty }: SectionListProps) {
   }
   return (
     <NoteList notes={notes} timeZone={profile.timezone} now={new Date()} label={label} compact />
+  );
+}
+
+async function RecentlyViewed() {
+  const profile = await getCurrentProfile();
+  const supabase = await createSupabaseServerClient();
+  const notes = await listRecentlyViewed(supabase, SECTION_SIZE);
+
+  if (notes.length === 0) {
+    return (
+      <EmptyState
+        size="compact"
+        icon={Eye}
+        title="Nothing opened yet"
+        description="Notes you open will be listed here, so you can pick up where you left off."
+      />
+    );
+  }
+  return (
+    <NoteList
+      notes={notes}
+      timeZone={profile.timezone}
+      now={new Date()}
+      label="Recently viewed notes"
+      compact
+    />
   );
 }
 
@@ -113,13 +140,20 @@ export default function DashboardPage() {
           </Suspense>
         </DashboardSection>
 
-        <DashboardSection title="Today's journal" description="Your page for today.">
-          <EmptyState
-            size="compact"
-            icon={BookOpen}
-            title="Journal coming soon"
-            description="A daily journal page will appear here in an upcoming release."
-          />
+        <DashboardSection
+          title="Today's journal"
+          description="Your page for today."
+          action={<ViewAll href="/journal" label="journal" />}
+        >
+          <Suspense fallback={<SectionSkeleton />}>
+            <TodayJournal />
+          </Suspense>
+        </DashboardSection>
+
+        <DashboardSection title="Recently viewed" description="Pick up where you left off.">
+          <Suspense fallback={<SectionSkeleton />}>
+            <RecentlyViewed />
+          </Suspense>
         </DashboardSection>
 
         <DashboardSection title="Pinned" description="Notes you keep close at hand.">

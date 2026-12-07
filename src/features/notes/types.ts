@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { formatJournalDate } from "@/lib/dates";
 import type { Enums } from "@/types/db";
 
 import type { EditorDoc } from "./content";
@@ -30,8 +31,12 @@ export type NoteSummary = {
   excerpt: string;
   url: string | null;
   urlMeta: UrlMeta | null;
+  /** Set for journal entries only. */
+  journalDate: string | null;
   isPinned: boolean;
   collectionId: string | null;
+  archivedAt: string | null;
+  deletedAt: string | null;
   updatedAt: string;
   tags: TagRef[];
 };
@@ -50,9 +55,20 @@ export const KIND_LABELS: Record<NoteKind, string> = {
 
 /** What to show when a note has no title yet. */
 export function displayTitle(
-  note: Pick<NoteSummary, "title" | "kind" | "urlMeta" | "url">,
+  note: Pick<NoteSummary, "title" | "kind" | "urlMeta" | "url"> & {
+    journalDate?: string | null;
+  },
 ): string {
   if (note.title.trim()) return note.title;
   if (note.kind === "bookmark") return note.urlMeta?.title || note.url || "Untitled bookmark";
+  if (note.kind === "journal" && note.journalDate) return formatJournalDate(note.journalDate);
   return "Untitled";
+}
+
+/** The list a note belongs to, for back links and after it leaves the editor. */
+export function listHrefFor(note: { kind: NoteKind; journalDate?: string | null }): string {
+  if (note.kind === "bookmark") return "/bookmarks";
+  if (note.kind === "journal")
+    return note.journalDate ? `/journal/${note.journalDate}` : "/journal";
+  return "/notes";
 }

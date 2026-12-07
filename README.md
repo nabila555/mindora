@@ -6,12 +6,11 @@ Second Brain is a personal knowledge management app. Capture thoughts in seconds
 and organise notes, save useful links, keep a daily journal and explore how your ideas
 connect through an interactive knowledge graph. Everything you save is private to you.
 
-> **Project status:** Phase 4 (knowledge graph) is complete. You can write notes in a
-> rich-text editor that saves as you type, capture ideas from anywhere, save bookmarks with
-> their page details, organise everything with tags and collections, and link notes on an
-> interactive graph or from any note. Search, the journal, archive and trash arrive in
-> Phase 5. Sections that aren't
-> built yet say so plainly. See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md).
+> **Project status:** Phase 5 (search and productivity) is complete. You can write notes
+> that save as you type, capture ideas from anywhere, save bookmarks, organise everything
+> with tags and collections, link notes on an interactive graph, search everything from a
+> command palette (`Ctrl/⌘+K`), keep a daily journal, archive notes, and restore them from
+> the trash. Phase 6 covers quality assurance and release. See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md).
 
 ## Screenshots
 
@@ -28,21 +27,21 @@ so the dashboard shows its empty states.
 
 ## Features
 
-| Feature                                          | Status            |
-| ------------------------------------------------ | ----------------- |
-| Light / dark / system theme without flashing     | ✅ Phase 1        |
-| Responsive, collapsible sidebar + mobile nav     | ✅ Phase 1        |
-| Dashboard layout, empty / loading / error states | ✅ Phase 1        |
-| Email + password accounts, email confirmation    | ✅ Phase 2        |
-| Password reset, protected routes, profile page   | ✅ Phase 2        |
-| Database schema with Row Level Security          | ✅ Phase 2        |
-| Notes with rich text and autosave                | ✅ Phase 3        |
-| Tags, collections, bookmarks                     | ✅ Phase 3        |
-| Quick capture                                    | ✅ Phase 3        |
-| Interactive knowledge graph                      | ✅ Phase 4        |
-| Full-text search and tag filtering               | Planned — Phase 5 |
-| Daily journal, archive, trash                    | Planned — Phase 5 |
-| Recently viewed, keyboard shortcuts              | Planned — Phase 5 |
+| Feature                                          | Status     |
+| ------------------------------------------------ | ---------- |
+| Light / dark / system theme without flashing     | ✅ Phase 1 |
+| Responsive, collapsible sidebar + mobile nav     | ✅ Phase 1 |
+| Dashboard layout, empty / loading / error states | ✅ Phase 1 |
+| Email + password accounts, email confirmation    | ✅ Phase 2 |
+| Password reset, protected routes, profile page   | ✅ Phase 2 |
+| Database schema with Row Level Security          | ✅ Phase 2 |
+| Notes with rich text and autosave                | ✅ Phase 3 |
+| Tags, collections, bookmarks                     | ✅ Phase 3 |
+| Quick capture                                    | ✅ Phase 3 |
+| Interactive knowledge graph                      | ✅ Phase 4 |
+| Full-text search and tag filtering               | ✅ Phase 5 |
+| Daily journal, archive, trash                    | ✅ Phase 5 |
+| Recently viewed, keyboard shortcuts              | ✅ Phase 5 |
 
 ## Technology stack
 

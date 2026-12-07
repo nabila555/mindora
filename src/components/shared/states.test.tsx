@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { EmptyState } from "./empty-state";
 import { ErrorState } from "./error-state";
-import { UpcomingSection } from "./upcoming-section";
 
 describe("EmptyState", () => {
   it("renders the title, description and an optional action", () => {
@@ -38,14 +37,5 @@ describe("ErrorState", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("UpcomingSection", () => {
-  it("describes the section honestly and offers no actions", () => {
-    render(<UpcomingSection href="/graph" />);
-    expect(screen.getByRole("heading", { level: 1, name: "Graph" })).toBeInTheDocument();
-    expect(screen.getByText("Not available yet")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
