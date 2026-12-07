@@ -8,7 +8,7 @@ verified on GitHub. The next phase starts only after explicit approval.
 | ----- | ----------------------------- | -------------- |
 | 0     | Planning and repository setup | ✅ Complete    |
 | 1     | UI foundation and dashboard   | ✅ Complete    |
-| 2     | Authentication and database   | ⏳ Not started |
+| 2     | Authentication and database   | ✅ Complete    |
 | 3     | Notes and quick capture       | ⏳ Not started |
 | 4     | Knowledge graph               | ⏳ Not started |
 | 5     | Search and productivity       | ⏳ Not started |
@@ -42,13 +42,18 @@ aren't built yet say "Not available yet" and offer no actions.
 
 ## Phase 2 — Authentication and database
 
-- Supabase project setup and CLI migrations
-- `@supabase/ssr` clients (server, browser, proxy) and session refresh
-- Sign up, log in, log out, password reset
-- Protected routes
-- Full schema from [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) with RLS policies
-- Generated database types
-- Profile page
+- [x] Supabase CLI project: auth settings, email templates, migrations
+- [x] `@supabase/ssr` clients (server, proxy) and session refresh in `proxy.ts`
+- [x] Sign up with email confirmation, log in, log out, forgot / reset password
+- [x] Protected routes (proxy + server-side checks) with safe `?next=` redirects
+- [x] Full schema from [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) with RLS policies and
+      same-owner foreign keys
+- [x] Database types in the generated format, checked against the migrations in CI
+- [x] Profile page (name, time zone) and user menu
+- [x] Database tests (PGlite), unit tests for actions and routing, E2E auth flows against
+      a local Supabase stack in CI
+
+A browser Supabase client was not needed yet and is deferred until a feature uses one.
 
 ## Phase 3 — Notes and quick capture
 

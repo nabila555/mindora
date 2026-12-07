@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Brand } from "@/components/layout/brand";
+import { UserMenu, type ShellUser } from "@/components/layout/user-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -43,7 +44,7 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
-export function AppSidebar() {
+export function AppSidebar({ user }: { user: ShellUser }) {
   const pathname = usePathname();
 
   return (
@@ -77,6 +78,7 @@ export function AppSidebar() {
               <NavLink key={item.href} item={item} pathname={pathname} />
             ))}
           </SidebarMenu>
+          <UserMenu user={user} />
         </SidebarFooter>
       </nav>
 

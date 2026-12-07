@@ -9,6 +9,7 @@ import {
   Settings,
   Tag,
   Trash2,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -101,9 +102,20 @@ export const secondaryNav: NavItem[] = [
   },
 ];
 
+/** Account pages reached from the user menu rather than the sidebar. */
+export const accountNav: NavItem[] = [
+  {
+    title: "Profile",
+    href: "/profile",
+    icon: UserRound,
+    description: "How you appear in Second Brain.",
+  },
+];
+
 export const allNavItems: NavItem[] = [
   ...primaryNav.flatMap((group) => group.items),
   ...secondaryNav,
+  ...accountNav,
 ];
 
 /** True when `pathname` is the item's route or one of its sub-routes. */

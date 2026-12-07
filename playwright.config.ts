@@ -3,6 +3,9 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.PORT ?? 3000);
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${PORT}`;
 
+/** Session saved by tests/e2e/auth.setup.ts; specs start signed in unless they opt out. */
+const storageState = "playwright/.auth/user.json";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
@@ -15,8 +18,17 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"], storageState },
+      dependencies: ["setup"],
+    },
+    {
+      name: "mobile",
+      use: { ...devices["Pixel 7"], storageState },
+      dependencies: ["setup"],
+    },
   ],
   // Runs against a production build so E2E results reflect what ships.
   webServer: process.env.PLAYWRIGHT_BASE_URL

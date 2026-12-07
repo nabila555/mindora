@@ -1,0 +1,5 @@
+-- Local development seed data. Runs after migrations on `supabase db reset`.
+--
+-- Intentionally empty for now: accounts are created through the sign-up flow so the
+-- profile trigger, email confirmation and RLS are exercised exactly as in production.
+-- Sample notes will be added once notes exist (Phase 3).

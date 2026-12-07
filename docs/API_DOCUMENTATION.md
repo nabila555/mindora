@@ -32,19 +32,77 @@ type ActionErrorCode = "UNAUTHENTICATED" | "VALIDATION" | "NOT_FOUND" | "CONFLIC
 3. Calls the feature service. RLS guarantees the user can only touch their own rows.
 4. Revalidates affected paths or cache tags.
 
-## Current endpoints
+Auth actions are the exception to step 1: they run before there is a session.
 
-_None yet._ Phases 0 and 1 add no server actions or route handlers. The only client-side
-persistence is UI preference: the theme (`localStorage`) and the sidebar state (a cookie).
-No user content is stored outside the database.
+## Route protection
+
+`src/proxy.ts` runs before every page request (static assets excluded). It refreshes the
+Supabase session cookie, verifies the JWT with `auth.getClaims()` and applies
+`decideRoute()` from `src/config/routes.ts`:
+
+| Request                                            | Result                                  |
+| -------------------------------------------------- | --------------------------------------- |
+| Signed out, protected path (app pages, profile)    | `307` to `/login?next=<path and query>` |
+| Signed in, `/login`, `/signup`, `/forgot-password` | `307` to `/dashboard`                   |
+| Anything else                                      | continues, with refreshed auth cookies  |
+
+Pages check again on the server (`requireUser()` / `getCurrentProfile()`), so the proxy is
+not the only line of defence. Every `next` value passes through `safeRedirectPath()`,
+which only accepts same-site relative paths.
+
+## Route handlers
+
+### `GET /auth/confirm`
+
+Landing point for links in auth emails. File: `src/app/auth/confirm/route.ts`.
+
+| Query parameter | Meaning                                                                |
+| --------------- | ---------------------------------------------------------------------- |
+| `token_hash`    | One-time token from our email templates (verified with `verifyOtp`)    |
+| `type`          | `email`, `signup`, `recovery`, `invite`, `magiclink` or `email_change` |
+| `code`          | PKCE code from Supabase's default templates (`exchangeCodeForSession`) |
+| `next`          | Where to go afterwards; same-site paths only, default `/dashboard`     |
+
+On success the user is signed in and redirected to `next`. On failure (expired, reused or
+malformed link) the user is sent to `/login?error=link_invalid`, which explains what
+happened. Responses carry `Cache-Control: private, no-store`.
+
+## Server actions
+
+All return `ActionResult` and are used with `useActionState`.
+
+### Auth — `src/features/auth/actions.ts`
+
+| Action                 | Input (form fields)                             | Result                                                                                                                    |
+| ---------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `signIn`               | `email`, `password`, `next?`                    | Redirects to the safe `next` path; `UNAUTHENTICATED` with a friendly message on failure                                   |
+| `signUp`               | `displayName`, `email`, `password`, `timezone?` | `{ needsEmailConfirmation, email }`; redirects to `/dashboard` if confirmation is off; `CONFLICT` for an existing account |
+| `signOut`              | —                                               | Ends the session and redirects to `/login`                                                                                |
+| `requestPasswordReset` | `email`                                         | Always `ok` unless rate-limited, so it never reveals whether an account exists                                            |
+| `updatePassword`       | `password`, `confirmPassword`                   | `ok`; field error for a reused or weak password. Needs the session from the reset link                                    |
+
+Passwords need 8+ characters (at most 72 bytes) with letters and digits, matching the
+Supabase Auth policy in `supabase/config.jsonc`. Supabase error codes are mapped to
+messages in `src/features/auth/errors.ts`; raw server messages are never shown.
+
+### Profile — `src/features/profile/actions.ts`
+
+| Action                | Input                     | Result                                                                                                   |
+| --------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `updateProfileAction` | `displayName`, `timezone` | `ok` and revalidates the app layout; `VALIDATION` (incl. unsupported time zone), `NOT_FOUND`, `INTERNAL` |
+
+The user comes from the session; any `user_id` in the form is ignored.
+
+## Client-side persistence
+
+Only UI preferences are kept outside the database: the theme (`localStorage`) and the
+sidebar state (a cookie). The Supabase session lives in HTTP cookies managed by
+`@supabase/ssr`. No user content is stored outside the database.
 
 ## Planned
 
 | Phase | Surface                            | Purpose                           |
 | ----- | ---------------------------------- | --------------------------------- |
-| 2     | `GET /auth/callback`               | Exchange the Supabase auth code   |
-| 2     | Auth actions                       | Sign up, log in, log out, reset   |
-| 2     | Profile actions                    | Update profile                    |
 | 3     | Notes, tags, collections actions   | CRUD and autosave                 |
 | 3     | `POST /api/bookmarks/metadata`     | Fetch title/description for a URL |
 | 4     | Link and graph-position actions    | Connect, disconnect, save layout  |

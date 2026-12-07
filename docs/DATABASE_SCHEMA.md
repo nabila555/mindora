@@ -1,8 +1,9 @@
 # Database Schema
 
-> **Status:** designed in Phase 0, implemented as migrations in **Phase 2**. This document
-> is the reference; once they exist, the migrations in `supabase/migrations/` are the
-> source of truth.
+> **Status:** implemented in Phase 2 by
+> `supabase/migrations/20261207000000_initial_schema.sql`. The migrations are the source of
+> truth; this document explains them. Tables that later phases use (notes, tags, …) already
+> exist so the security model is designed and tested once.
 
 ## Design choice: a single `notes` table
 
@@ -22,6 +23,9 @@ notes      1─* note_views
 notes      1─1 graph_positions
 ```
 
+Every user-owned table has `user_id uuid not null default auth.uid()` referencing
+`auth.users` with `on delete cascade`, so deleting an account removes all of its data.
+
 ## Tables
 
 ### `profiles`
@@ -29,50 +33,59 @@ notes      1─1 graph_positions
 | Column                  | Type        | Notes                                         |
 | ----------------------- | ----------- | --------------------------------------------- |
 | id                      | uuid PK     | references `auth.users(id)` on delete cascade |
-| display_name            | text        | 1–80 chars                                    |
-| avatar_url              | text        | nullable                                      |
-| timezone                | text        | default `UTC`; used to compute journal dates  |
-| created_at / updated_at | timestamptz |                                               |
+| display_name            | text        | 1–80 characters after trimming                |
+| avatar_url              | text        | nullable; `https://` only, ≤ 2048 characters  |
+| timezone                | text        | default `UTC`; must be in `pg_timezone_names` |
+| created_at / updated_at | timestamptz | `updated_at` maintained by trigger            |
 
-Created automatically by a trigger on `auth.users` insert.
+Created by the `handle_new_user()` trigger on `auth.users` insert. It takes
+`display_name` and `timezone` from the sign-up metadata, falling back to the part of the
+email before `@` and to `UTC` when they are missing or invalid. The function is
+`security definer` with a fixed `search_path`, and no client role may execute it directly.
+
+Clients can read and update their own profile but cannot insert or delete profiles.
 
 ### `notes`
 
 | Column                  | Type             | Notes                                                    |
 | ----------------------- | ---------------- | -------------------------------------------------------- |
 | id                      | uuid PK          | `gen_random_uuid()`                                      |
-| user_id                 | uuid             | FK `auth.users`, default `auth.uid()`                    |
+| user_id                 | uuid             | default `auth.uid()`                                     |
 | kind                    | `note_kind` enum | `note`, `idea`, `bookmark`, `journal`                    |
 | title                   | text             | ≤ 300 chars, default empty                               |
-| content                 | jsonb            | Tiptap document JSON                                     |
-| content_text            | text             | plain-text projection for search and previews            |
-| url                     | text             | required when `kind = bookmark`                          |
+| content                 | jsonb            | editor document JSON (empty doc by default)              |
+| content_text            | text             | plain-text projection for search and previews, ≤ 500 000 |
+| url                     | text             | `http(s)://` only, ≤ 2048; required for bookmarks        |
 | url_meta                | jsonb            | site name, description, favicon                          |
-| journal_date            | date             | required when `kind = journal`                           |
-| collection_id           | uuid             | nullable FK `collections`, on delete set null            |
+| journal_date            | date             | set if and only if `kind = 'journal'`                    |
+| collection_id           | uuid             | nullable; same-owner FK to `collections`                 |
 | is_pinned               | boolean          | default false                                            |
 | archived_at             | timestamptz      | null = active                                            |
 | deleted_at              | timestamptz      | null = not in trash                                      |
-| search_vector           | tsvector         | generated: title (weight A) + content_text (B) + url (C) |
+| search_vector           | tsvector         | generated, see below                                     |
 | created_at / updated_at | timestamptz      | `updated_at` maintained by trigger                       |
 
 Constraints and indexes:
 
-- `check (kind <> 'bookmark' or url is not null)`
-- `check (kind <> 'journal' or journal_date is not null)`
-- unique `(user_id, journal_date)` where `kind = 'journal' and deleted_at is null`
-- GIN index on `search_vector`
-- btree `(user_id, updated_at desc)` for list views
+- `notes_bookmark_has_url`: `kind <> 'bookmark' or url is not null`
+- `notes_journal_date_matches_kind`: `(kind = 'journal') = (journal_date is not null)`
+- `notes_one_journal_per_day`: unique `(user_id, journal_date)` for journal entries that
+  are not in the trash
+- `search_vector`: title (English, weight A) + content_text (English, B) + url (`simple`
+  configuration, C). GIN index `notes_search_idx`.
+- `notes_user_recent_idx` on `(user_id, updated_at desc)` for list views
+- Deleting a collection sets `collection_id` to null and keeps the notes
+  (`on delete set null (collection_id)`).
 
 ### `collections`
 
 | Column                  | Type        | Notes                                          |
 | ----------------------- | ----------- | ---------------------------------------------- |
 | id                      | uuid PK     |                                                |
-| user_id                 | uuid        | FK `auth.users`                                |
+| user_id                 | uuid        | default `auth.uid()`                           |
 | name                    | text        | 1–80 chars, unique per user (case-insensitive) |
-| description             | text        | nullable                                       |
-| icon / color            | text        | constrained to a known palette                 |
+| description             | text        | nullable, ≤ 500                                |
+| icon / color            | text        | colour from a fixed palette                    |
 | position                | integer     | manual ordering                                |
 | created_at / updated_at | timestamptz |                                                |
 
@@ -81,78 +94,99 @@ Constraints and indexes:
 | Column     | Type        | Notes                                        |
 | ---------- | ----------- | -------------------------------------------- |
 | id         | uuid PK     |                                              |
-| user_id    | uuid        |                                              |
+| user_id    | uuid        | default `auth.uid()`                         |
 | name       | text        | 1–50 chars, unique per user on `lower(name)` |
 | color      | text        | nullable, palette-constrained                |
 | created_at | timestamptz |                                              |
 
 ### `note_tags`
 
-| Column  | Type              | Notes                        |
-| ------- | ----------------- | ---------------------------- |
-| note_id | uuid              | FK `notes` on delete cascade |
-| tag_id  | uuid              | FK `tags` on delete cascade  |
-| user_id | uuid              | denormalised for RLS         |
-| PK      | (note_id, tag_id) |                              |
+| Column     | Type              | Notes                             |
+| ---------- | ----------------- | --------------------------------- |
+| note_id    | uuid              | same-owner FK to `notes`, cascade |
+| tag_id     | uuid              | same-owner FK to `tags`, cascade  |
+| user_id    | uuid              | default `auth.uid()`              |
+| created_at | timestamptz       |                                   |
+| PK         | (note_id, tag_id) |                                   |
 
 ### `note_links`
 
-| Column         | Type        | Notes                        |
-| -------------- | ----------- | ---------------------------- |
-| id             | uuid PK     |                              |
-| user_id        | uuid        |                              |
-| source_note_id | uuid        | FK `notes` on delete cascade |
-| target_note_id | uuid        | FK `notes` on delete cascade |
-| label          | text        | optional, ≤ 80 chars         |
-| created_at     | timestamptz |                              |
+| Column         | Type        | Notes                             |
+| -------------- | ----------- | --------------------------------- |
+| id             | uuid PK     |                                   |
+| user_id        | uuid        | default `auth.uid()`              |
+| source_note_id | uuid        | same-owner FK to `notes`, cascade |
+| target_note_id | uuid        | same-owner FK to `notes`, cascade |
+| label          | text        | optional, ≤ 80 chars              |
+| created_at     | timestamptz |                                   |
 
-Unique `(source_note_id, target_note_id)`; `check (source_note_id <> target_note_id)`.
+Unique `(source_note_id, target_note_id)`; `note_links_not_self` forbids self-links.
 
 ### `note_views`
 
 | Column    | Type               | Notes                               |
 | --------- | ------------------ | ----------------------------------- |
-| user_id   | uuid               |                                     |
-| note_id   | uuid               | FK `notes` on delete cascade        |
+| user_id   | uuid               | default `auth.uid()`                |
+| note_id   | uuid               | same-owner FK to `notes`, cascade   |
 | viewed_at | timestamptz        |                                     |
 | PK        | (user_id, note_id) | upserted on view — one row per note |
 
 ### `graph_positions`
 
-| Column     | Type             | Notes                        |
-| ---------- | ---------------- | ---------------------------- |
-| note_id    | uuid PK          | FK `notes` on delete cascade |
-| user_id    | uuid             |                              |
-| x, y       | double precision | saved node layout            |
-| updated_at | timestamptz      |                              |
+| Column     | Type             | Notes                              |
+| ---------- | ---------------- | ---------------------------------- |
+| note_id    | uuid PK          | same-owner FK to `notes`, cascade  |
+| user_id    | uuid             | default `auth.uid()`               |
+| x, y       | double precision | saved node layout, bounded to ±10⁶ |
+| updated_at | timestamptz      |                                    |
 
-## Row Level Security
+## Security model
 
-RLS is **enabled on every table**. Baseline policies per table:
+### Row Level Security
 
-```sql
--- select / update / delete
-using ((select auth.uid()) = user_id)
--- insert / update
-with check ((select auth.uid()) = user_id)
-```
+RLS is **enabled on every table**, and the `anon` role has no privileges on any of them:
+signed-out requests are refused before RLS is even consulted.
 
-(`profiles` uses `id` in place of `user_id`.)
-
-Join and relationship tables also verify ownership of the rows they reference, so a user
-cannot attach a tag to another user's note or link to a note they do not own, even by
-guessing UUIDs:
+Every user-owned table has four policies for the `authenticated` role:
 
 ```sql
-with check (
-  (select auth.uid()) = user_id
-  and exists (select 1 from notes n where n.id = note_id and n.user_id = (select auth.uid()))
-  and exists (select 1 from tags  t where t.id = tag_id  and t.user_id = (select auth.uid()))
-)
+for select using      ((select auth.uid()) = user_id)
+for insert with check ((select auth.uid()) = user_id)
+for update using      ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)
+for delete using      ((select auth.uid()) = user_id)
 ```
 
-`(select auth.uid())` is used instead of a bare `auth.uid()` so Postgres evaluates it once
-per statement rather than per row. RLS policies will be covered by integration tests.
+`profiles` has only select and update policies on `id`. `(select auth.uid())` is used
+instead of a bare `auth.uid()` so Postgres evaluates it once per statement, not per row.
+
+### Same-owner relationships
+
+Each user-owned table has `unique (id, user_id)`, and every relationship references that
+pair instead of the bare `id`, for example:
+
+```sql
+foreign key (note_id, user_id) references public.notes (id, user_id)
+```
+
+Because RLS forces `user_id` to be the signed-in user, a row can only point at rows the
+same user owns. A user cannot tag another user's note, use their tag, link to their note,
+file a note in their collection or record views and positions for it, even with a guessed
+UUID. Composite keys enforce this inside Postgres, at no per-row policy cost, unlike
+`exists (…)` sub-queries in policies.
+
+### Tests
+
+`tests/db/` applies the migrations to an in-process PostgreSQL (PGlite) with a stub of
+Supabase's roles and `auth` functions, then checks the rules as real `anon` and
+`authenticated` sessions: isolation for every table, forged `user_id`s, cross-user
+relationships, the profile trigger and every constraint. See [TESTING.md](./TESTING.md).
+
+## Types
+
+`src/types/database.ts` follows the format of `supabase gen types typescript`. Regenerate it
+from a running local stack with `npm run db:types`. CI regenerates it against the
+migrations, typechecks the app against the result and warns if it differs from the
+committed file. `src/types/db.ts` has the `Tables<…>` helpers.
 
 ## Lifecycle
 

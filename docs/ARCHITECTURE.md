@@ -10,7 +10,7 @@ Next.js 16 App Router (deployed on Vercel)
   ├─ Server Components   – read data with the per-request Supabase server client
   ├─ Server Actions      – all mutations: Zod validation → service layer → Supabase
   ├─ Route Handlers      – only where an HTTP endpoint is required
-  │                        (auth callback, bookmark metadata fetch)
+  │                        (auth email links, bookmark metadata fetch)
   ├─ Proxy (proxy.ts)    – refreshes the auth session cookie, guards protected routes
   └─ Client Components   – interactive islands: editor, graph, command palette, theme
   │
@@ -43,7 +43,7 @@ app/ (routes, layouts)                 ← composes features, no business logic
   └─ features/<name>/components        ← UI, receives data via props
        └─ features/<name>/actions.ts   ("use server") auth check + Zod parse + call service
             └─ features/<name>/service.ts   business logic, typed queries
-                 └─ lib/supabase/*          client factories (server / browser / proxy)
+                 └─ lib/supabase/*          client factories (server, proxy)
 ```
 
 Rules:
@@ -53,7 +53,10 @@ Rules:
 - A `user_id` is never trusted from the client; it comes from `auth.uid()` / the session.
 - The Supabase **secret / service-role key is not used by application code**. All queries
   run as the signed-in user, so RLS always applies.
-- Database types are generated from the schema into `src/types/database.ts`.
+- Database types live in `src/types/database.ts` in the `supabase gen types` format;
+  `npm run db:types` regenerates them and CI checks them against the migrations.
+- There is no browser Supabase client yet: nothing in the browser talks to Supabase
+  directly. One will be added when a feature needs it, using the publishable key only.
 
 ## Folder structure
 
@@ -61,7 +64,8 @@ Rules:
 src/
   app/
     (marketing)/        public landing page
-    (auth)/             login, signup, auth callback          – Phase 2
+    (auth)/             login, signup, forgot / reset password
+    auth/confirm/       route handler for links in auth emails
     (app)/              app shell layout and application routes
     layout.tsx          root: fonts, theme script, providers, toaster
     not-found.tsx, global-error.tsx, globals.css
@@ -77,11 +81,14 @@ src/
   lib/                  env validation, utilities, Supabase clients
   types/                shared and generated types
 supabase/
-  migrations/           SQL migrations (source of truth for the schema)  – Phase 2
-  seed.sql              local development seed data                      – Phase 2
+  config.jsonc          local stack and auth settings (password policy, redirect URLs)
+  migrations/           SQL migrations (source of truth for the schema)
+  templates/            auth email templates
+  seed.sql              local development seed data
 tests/
-  unit/ integration/    Vitest
-  e2e/                  Playwright
+  unit/ integration/    Vitest (jsdom)
+  db/                   Vitest + PGlite: migrations and RLS
+  e2e/                  Playwright (+ local Supabase)
 docs/                   project documentation
 ```
 
@@ -95,7 +102,8 @@ affected paths or cache tags after writing.
 
 The `(app)` layout reads the sidebar cookie inside a `<Suspense>` boundary. The routes are
 therefore partially prerendered: a static skeleton of the shell is served instantly and the
-real shell streams in. The authentication check in Phase 2 will sit at the same boundary.
+real shell streams in. The same boundary loads the signed-in user's profile for the user
+menu, and redirects to login if there is no session.
 
 ## Design system
 
@@ -130,6 +138,30 @@ the Next.js "preventing flash before hydration" guide and replaces `next-themes`
 - Constants needed on both server and client (such as the cookie name) live in plain
   modules (`src/lib/sidebar.ts`). A value exported from a `"use client"` module is a
   client reference on the server, not the value itself.
+
+## Authentication
+
+Email and password accounts through Supabase Auth, with sessions in HTTP cookies managed
+by `@supabase/ssr`.
+
+- **Clients.** `lib/supabase/server.ts` creates a per-request client for Server
+  Components, Server Actions and Route Handlers (`server-only`). `lib/supabase/proxy.ts`
+  creates one for the proxy, which is the place that refreshes session cookies.
+- **Verifying the user.** Code that needs the user calls `getCurrentUser()` /
+  `requireUser()` (`features/auth/session.ts`), which use `auth.getClaims()` to verify
+  the JWT. Cookie contents are never trusted on their own.
+- **Route protection** happens twice: `src/proxy.ts` redirects signed-out visitors away
+  from protected paths (listed in `src/config/routes.ts`) and signed-in users away from
+  the sign-in pages; the `(app)` layout and pages check again on the server.
+- **Email links** (sign-up confirmation, password reset) point at `/auth/confirm` with a
+  `token_hash`, which works even if the link is opened in another browser. The PKCE
+  `code` flow is supported as a fallback for Supabase's default templates.
+- **Sign-up** sends the display name and time zone as user metadata; a database trigger
+  creates the profile from it. Email confirmation is required.
+- **Open redirects** are prevented: every `next` parameter goes through
+  `safeRedirectPath()`.
+- **Forms** use `useActionState` with server actions returning `ActionResult`. Field
+  values are controlled so they survive React 19's form reset; password fields are not.
 
 ## Environment configuration
 

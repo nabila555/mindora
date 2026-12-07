@@ -42,19 +42,21 @@ jobs:
       - name: Format check
         run: npm run format:check
 
-      - name: Unit tests
+      # Unit tests plus database tests (migrations + RLS on an in-process Postgres).
+      - name: Unit and database tests
         run: npm test
 
       - name: Build
         run: npm run build
 
   e2e:
-    name: End-to-end tests
+    name: End-to-end tests (local Supabase)
     needs: quality
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       NEXT_TELEMETRY_DISABLED: 1
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -67,6 +69,39 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # Applies supabase/migrations to a throwaway local stack (Docker is preinstalled on
+      # GitHub runners). Only auth, the REST API, the gateway and Mailpit are needed.
+      - name: Start local Supabase
+        run: npx supabase start -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor
+
+      # These are the local stack's fixed development keys, not project secrets.
+      - name: Export local Supabase settings
+        run: |
+          eval "$(npx supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}"
+            echo "E2E_SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "E2E_MAILPIT_URL=${MAILPIT_URL:-${INBUCKET_URL:-http://127.0.0.1:54324}}"
+          } >> "$GITHUB_ENV"
+
+      - name: Check database types match the migrations
+        run: |
+          npm run db:types
+          npx prettier --write src/types/database.ts
+          if ! git diff --exit-code --stat src/types/database.ts; then
+            echo "::warning file=src/types/database.ts::Generated types differ from the committed file. Download the database-types artifact and commit it."
+          fi
+          npm run typecheck
+
+      - name: Upload generated database types
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-types
+          path: src/types/database.ts
+          retention-days: 7
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
@@ -81,3 +116,7 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+      - name: Supabase auth logs
+        if: failure()
+        run: docker logs supabase_auth_second-brain 2>&1 | tail -100 || true
