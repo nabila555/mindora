@@ -47,7 +47,7 @@ test("sign up, confirm by email, land on the dashboard", async ({ page }) => {
     "Confirm your email address first",
   );
 
-  await page.goto(await waitForAuthLink(email, /Confirm your Second Brain account/));
+  await page.goto(await waitForAuthLink(email, /Confirm your Mindora account/));
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
 });
@@ -91,7 +91,7 @@ test("forgot password sends a link that lets the user choose a new one", async (
     "link to reset your password",
   );
 
-  await page.goto(await waitForAuthLink(user.email, /Reset your Second Brain password/));
+  await page.goto(await waitForAuthLink(user.email, /Reset your Mindora password/));
   await expect(page).toHaveURL(/\/reset-password$/);
 
   await page.getByLabel("New password", { exact: true }).fill(newPassword);

@@ -18,7 +18,7 @@ export default function SettingsPage() {
             <h2>Appearance</h2>
           </CardTitle>
           <CardDescription>
-            Choose how Second Brain looks. System follows your device setting. Saved on this device.
+            Choose how Mindora looks. System follows your device setting. Saved on this device.
           </CardDescription>
         </CardHeader>
         <CardContent>

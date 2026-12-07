@@ -49,7 +49,7 @@ export default function HomePage() {
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <Button asChild size="lg">
               <Link href="/dashboard">
-                Open your second brain
+                Open Mindora
                 <ArrowRight aria-hidden />
               </Link>
             </Button>

@@ -119,4 +119,4 @@ jobs:
 
       - name: Supabase auth logs
         if: failure()
-        run: docker logs supabase_auth_second-brain 2>&1 | tail -100 || true
+        run: docker logs supabase_auth_mindora 2>&1 | tail -100 || true

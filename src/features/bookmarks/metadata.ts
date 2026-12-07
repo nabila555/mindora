@@ -22,7 +22,7 @@ import { isPublicAddress } from "./url";
 const MAX_REDIRECTS = 4;
 const MAX_BYTES = 512 * 1024;
 const TIMEOUT_MS = 6000;
-const USER_AGENT = "SecondBrainBot/1.0 (bookmark preview)";
+const USER_AGENT = "MindoraBot/1.0 (bookmark preview)";
 
 export class BlockedAddressError extends Error {
   constructor(host: string) {

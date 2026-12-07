@@ -11,7 +11,7 @@ export default function SignupPage() {
   return (
     <AuthCard
       title="Create your account"
-      description="Start building your second brain. Everything you save is private to you."
+      description="Start building your knowledge base with Mindora. Everything you save is private to you."
       footer={
         <>
           Already have an account?{" "}

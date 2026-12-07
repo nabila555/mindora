@@ -6,7 +6,7 @@ Guidance for Claude Code (and other AI agents) working in this repository.
 
 ## Project
 
-**Second Brain** — a personal knowledge management app (notes, quick capture, bookmarks,
+**Mindora** — a personal knowledge management app (notes, quick capture, bookmarks,
 tags, collections, knowledge graph, journal, search). Read `docs/ARCHITECTURE.md` and
 `docs/DATABASE_SCHEMA.md` before changing structure or data access.
 

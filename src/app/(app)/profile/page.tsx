@@ -25,7 +25,7 @@ async function ProfileFormLoader() {
 export default function ProfilePage() {
   return (
     <PageContainer className="max-w-3xl">
-      <PageHeader title="Profile" description="How you appear in Second Brain." />
+      <PageHeader title="Profile" description="How you appear in Mindora." />
       <Card className="shadow-xs">
         <CardHeader>
           <CardTitle>
