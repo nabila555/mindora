@@ -63,8 +63,10 @@ export function NoteDetails({ note, collections, allTags, children, footer }: No
   async function moveToTrash() {
     setBusy(true);
     const result = await trashNoteAction(note.id);
+    // Always clear: Next keeps this page's state, so coming back to the note
+    // (Undo, Back) would otherwise find its buttons still disabled.
+    setBusy(false);
     if (!result.ok) {
-      setBusy(false);
       toast.error(result.error.message);
       return;
     }
