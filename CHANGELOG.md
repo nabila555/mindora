@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added — Phase 1: UI foundation and dashboard
+
+- Design tokens: cool neutral palette with a single indigo brand accent, success/warning
+  colours, shadows, typography defaults and reduced-motion support, for light and dark.
+- Theme system (light / dark / system) with a pre-paint inline script, so there is no
+  flash of the wrong theme. Follows OS changes live and syncs across tabs. Built in-house
+  instead of adding `next-themes`.
+- App shell: collapsible inset sidebar (icon mode, `Ctrl/⌘+B`, state remembered in a
+  cookie and rendered on the server), sticky header, mobile navigation sheet.
+- Shared components: `EmptyState`, `ErrorState`, `ConfirmDialog` (async-aware, keeps open
+  and shows the error on failure), loading skeletons, `PageHeader` / `PageContainer`.
+- Toast notifications (Sonner) wired to the theme.
+- Landing page, dashboard layout with honest empty states, settings page with a working
+  appearance picker.
+- Placeholder pages for Notes, Journal, Bookmarks, Graph, Collections, Tags, Archive and
+  Trash that state plainly they are not available yet.
+- Route-level loading and error boundaries, a global error boundary and a not-found page.
+- Unit tests for theme logic, navigation, theme provider, confirm dialog and states; E2E
+  tests for navigation, sidebar persistence, mobile navigation and theming.
+- E2E job in CI; README screenshots captured from the production build.
+
+### Changed
+
+- `use-mobile` rewritten with `useSyncExternalStore` (shared `useMediaQuery` hook).
+- Home page moved into the `(marketing)` route group.
+
 ### Added — Phase 0: planning and repository setup
 
 - Next.js 16 App Router project with a `src/` layout and TypeScript strict mode

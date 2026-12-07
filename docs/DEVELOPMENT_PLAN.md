@@ -7,7 +7,7 @@ verified on GitHub. The next phase starts only after explicit approval.
 | Phase | Name                          | Status         |
 | ----- | ----------------------------- | -------------- |
 | 0     | Planning and repository setup | ✅ Complete    |
-| 1     | UI foundation and dashboard   | ⏳ Not started |
+| 1     | UI foundation and dashboard   | ✅ Complete    |
 | 2     | Authentication and database   | ⏳ Not started |
 | 3     | Notes and quick capture       | ⏳ Not started |
 | 4     | Knowledge graph               | ⏳ Not started |
@@ -28,14 +28,17 @@ verified on GitHub. The next phase starts only after explicit approval.
 
 ## Phase 1 — UI foundation and dashboard
 
-- Design tokens: colour, type scale, spacing, radius, shadow; light and dark themes
-- Theme switching (system / light / dark) without a flash on load
-- App shell: collapsible sidebar, header, mobile navigation (sheet)
-- Shared components: empty state, skeletons, confirm dialog, error state, toasts
-- Dashboard layout (real sections, populated with data from Phase 3 onwards)
-- Responsive behaviour and accessibility of the shell
+- [x] Design tokens: colour, typography, radius, shadow; light and dark themes
+- [x] Theme switching (system / light / dark) without a flash on load
+- [x] App shell: collapsible sidebar (remembered), header, mobile navigation (sheet)
+- [x] Shared components: empty state, skeletons, confirm dialog, error state, toasts
+- [x] Landing page, dashboard layout, settings (appearance), not-found and error pages
+- [x] Responsive behaviour and accessibility of the shell (landmarks, labels, focus,
+      reduced motion)
+- [x] Unit and E2E tests; E2E added to CI
 
-Data-backed screens show honest empty states until their data layer exists.
+Data-backed screens show honest empty states until their data layer exists. Sections that
+aren't built yet say "Not available yet" and offer no actions.
 
 ## Phase 2 — Authentication and database
 

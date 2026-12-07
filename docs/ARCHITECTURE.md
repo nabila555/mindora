@@ -60,15 +60,18 @@ Rules:
 ```
 src/
   app/
-    (marketing)/        public landing                        – Phase 1
+    (marketing)/        public landing page
     (auth)/             login, signup, auth callback          – Phase 2
-    (app)/              protected application routes          – Phase 1+
-    layout.tsx, page.tsx, globals.css
+    (app)/              app shell layout and application routes
+    layout.tsx          root: fonts, theme script, providers, toaster
+    not-found.tsx, global-error.tsx, globals.css
   components/
     ui/                 shadcn/ui primitives (generated, owned)
-    layout/             sidebar, mobile nav, header, theme toggle
-    shared/             empty states, skeletons, confirm dialog, error UI
-  config/               site metadata and static configuration
+    layout/             app sidebar, header, brand, page header/container
+    shared/             empty / error states, skeletons, confirm dialog, upcoming section
+    theme/              theme provider, toggle, settings picker
+    dashboard/          dashboard sections
+  config/               site metadata and navigation
   features/<feature>/   components/, actions.ts, service.ts, schemas.ts, types.ts
   hooks/                shared React hooks
   lib/                  env validation, utilities, Supabase clients
@@ -89,6 +92,44 @@ Co-located unit tests (`*.test.ts(x)` next to the source file) are also allowed.
 `cacheComponents` is enabled (Next.js 16). Pages are static by default; user-specific
 pages read cookies and therefore render dynamically per request. Mutations revalidate the
 affected paths or cache tags after writing.
+
+The `(app)` layout reads the sidebar cookie inside a `<Suspense>` boundary. The routes are
+therefore partially prerendered: a static skeleton of the shell is served instantly and the
+real shell streams in. The authentication check in Phase 2 will sit at the same boundary.
+
+## Design system
+
+- **Tokens** live in `src/app/globals.css` as CSS variables, with a `:root` (light) and a
+  `.dark` set. The palette is a cool neutral scale plus one brand accent (indigo), used
+  sparingly for the logo, focus rings and highlights. `success` and `warning` are reserved
+  for status.
+- **Components** come from shadcn/ui (Radix + Nova preset), added with the CLI and owned
+  in `src/components/ui`. App-level building blocks (`EmptyState`, `ErrorState`,
+  `ConfirmDialog`, skeletons, `PageHeader`) live in `src/components/shared` and
+  `src/components/layout`.
+- **Motion** is limited to state transitions. `prefers-reduced-motion` disables it.
+
+## Theming
+
+A small first-party system in `src/lib/theme.ts` and `src/components/theme/`. It follows
+the Next.js "preventing flash before hydration" guide and replaces `next-themes`.
+
+1. An inline script in `<head>` reads `localStorage.theme` (`light` / `dark` / `system`)
+   and sets the `.dark` class and `color-scheme` on `<html>` before first paint.
+2. `ThemeProvider` reads the same value through `useSyncExternalStore`. It follows OS
+   changes through `matchMedia` and other tabs through the `storage` event.
+3. `<html suppressHydrationWarning>` accepts the class the script set.
+
+## App shell and navigation
+
+- Navigation is defined once in `src/config/navigation.ts`. The sidebar, the header title
+  and the placeholder pages all read from it.
+- The sidebar (shadcn `Sidebar`, `inset` variant, collapsible to icons) stores its state in
+  the `sidebar_state` cookie. The server reads that cookie, so a reload renders the right
+  state without a jump. Below `md` it becomes a sheet that closes after navigating.
+- Constants needed on both server and client (such as the cookie name) live in plain
+  modules (`src/lib/sidebar.ts`). A value exported from a `"use client"` module is a
+  client reference on the server, not the value itself.
 
 ## Environment configuration
 

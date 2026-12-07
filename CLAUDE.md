@@ -52,8 +52,20 @@ npm run check        # all of the above in CI order
   the database.
 - Every data view needs loading, empty and error states.
 - Accessibility: semantic HTML, labelled controls, visible focus, keyboard support.
-- Add shadcn components with `npx shadcn@latest add <name>`; do not hand-copy them.
+- Add shadcn components with `npx shadcn@latest add <name>`; do not hand-copy them. The
+  generated Sonner wrapper imports `next-themes`. Point it at
+  `@/components/theme/theme-provider` instead, because this project has its own theme system.
 - Use `cn()` from `@/lib/utils` for conditional classes.
+- Navigation lives in `src/config/navigation.ts`. Add routes there, not in components.
+- Use `EmptyState`, `ErrorState`, `ConfirmDialog` and the skeletons from
+  `src/components/shared` rather than building one-off versions.
+- Never import a constant from a `"use client"` module into server code: on the server it
+  is a client reference, not the value. Put shared constants in a plain module (see
+  `src/lib/sidebar.ts`).
+- With `cacheComponents`, runtime APIs (`cookies()`, `headers()`, `new Date()`) must sit
+  inside a `<Suspense>` boundary or a dynamic component.
+- Use only the design tokens in `globals.css` (e.g. `bg-brand-subtle`, `text-muted-foreground`).
+  Don't add raw hex colours.
 
 ## Security
 

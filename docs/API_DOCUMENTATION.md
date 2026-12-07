@@ -34,7 +34,9 @@ type ActionErrorCode = "UNAUTHENTICATED" | "VALIDATION" | "NOT_FOUND" | "CONFLIC
 
 ## Current endpoints
 
-_None yet._ Phase 0 adds no server actions or route handlers.
+_None yet._ Phases 0 and 1 add no server actions or route handlers. The only client-side
+persistence is UI preference: the theme (`localStorage`) and the sidebar state (a cookie).
+No user content is stored outside the database.
 
 ## Planned
 

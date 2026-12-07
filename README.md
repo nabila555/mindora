@@ -6,26 +6,38 @@ Second Brain is a personal knowledge management app. Capture thoughts in seconds
 and organise notes, save useful links, keep a daily journal and explore how your ideas
 connect through an interactive knowledge graph. Everything you save is private to you.
 
-> **Project status:** Phase 0 (foundation) is complete. The application features below
-> are being built phase by phase. See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md).
+> **Project status:** Phase 1 (UI foundation) is complete. The app shell, design system,
+> theming and dashboard layout are in place; data features arrive in later phases. Sections
+> that aren't built yet say so plainly. See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md).
 
 ## Screenshots
 
-Screenshots will be added once the user interface is built (Phase 1 onwards).
+Captured from the production build at the end of Phase 1. The app has no data layer yet,
+so the dashboard shows its empty states.
+
+| Dashboard (light)                                               | Dashboard (dark)                                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------- |
+| ![Dashboard, light theme](docs/screenshots/dashboard-light.png) | ![Dashboard, dark theme](docs/screenshots/dashboard-dark.png) |
+
+| Landing page                                        | Settings (dark)                                      | Mobile                                                        |
+| --------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
+| ![Landing page](docs/screenshots/landing-light.png) | ![Settings page](docs/screenshots/settings-dark.png) | ![Dashboard on mobile](docs/screenshots/dashboard-mobile.png) |
 
 ## Features
 
-| Feature                              | Status            |
-| ------------------------------------ | ----------------- |
-| Light / dark theme, responsive shell | Planned — Phase 1 |
-| Email + password accounts            | Planned — Phase 2 |
-| Notes with rich text and autosave    | Planned — Phase 3 |
-| Tags, collections, bookmarks         | Planned — Phase 3 |
-| Quick capture                        | Planned — Phase 3 |
-| Interactive knowledge graph          | Planned — Phase 4 |
-| Full-text search and tag filtering   | Planned — Phase 5 |
-| Daily journal, archive, trash        | Planned — Phase 5 |
-| Recently viewed, keyboard shortcuts  | Planned — Phase 5 |
+| Feature                                          | Status            |
+| ------------------------------------------------ | ----------------- |
+| Light / dark / system theme without flashing     | ✅ Phase 1        |
+| Responsive, collapsible sidebar + mobile nav     | ✅ Phase 1        |
+| Dashboard layout, empty / loading / error states | ✅ Phase 1        |
+| Email + password accounts                        | Planned — Phase 2 |
+| Notes with rich text and autosave                | Planned — Phase 3 |
+| Tags, collections, bookmarks                     | Planned — Phase 3 |
+| Quick capture                                    | Planned — Phase 3 |
+| Interactive knowledge graph                      | Planned — Phase 4 |
+| Full-text search and tag filtering               | Planned — Phase 5 |
+| Daily journal, archive, trash                    | Planned — Phase 5 |
+| Recently viewed, keyboard shortcuts              | Planned — Phase 5 |
 
 ## Technology stack
 
@@ -99,10 +111,12 @@ Never put the Supabase secret / service-role key in a `NEXT_PUBLIC_` variable or
 ## Testing
 
 ```bash
-npm test
+npm test                                       # unit tests (Vitest)
 npx playwright install --with-deps chromium   # first time only
-npm run test:e2e
+npm run test:e2e                               # E2E on desktop and mobile viewports
 ```
+
+CI runs both suites on every push and pull request.
 
 See [docs/TESTING.md](docs/TESTING.md).
 
@@ -122,15 +136,22 @@ environment variables above, and apply the migrations to the production Supabase
 
 ```
 src/
-  app/            routes and layouts (App Router)
-  components/ui/  shadcn/ui primitives
-  config/         site configuration
-  features/       feature modules (components, actions, services, schemas)
-  hooks/          shared hooks
-  lib/            env validation and utilities
-  types/          shared types
-tests/            unit, integration and e2e tests
-docs/             project documentation
+  app/
+    (marketing)/       landing page
+    (app)/             app shell layout + dashboard, settings and section routes
+  components/
+    ui/                shadcn/ui primitives
+    layout/            sidebar, header, brand, page header
+    shared/            empty / error / loading states, confirm dialog
+    theme/             theme provider, toggle and picker
+    dashboard/         dashboard sections
+  config/              site and navigation configuration
+  features/            feature modules (components, actions, services, schemas)
+  hooks/               shared hooks
+  lib/                 env validation, theme logic, utilities
+  types/               shared types
+tests/                 unit, integration and e2e tests
+docs/                  project documentation and screenshots
 ```
 
 ## Documentation
