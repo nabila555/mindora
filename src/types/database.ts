@@ -151,6 +151,13 @@ export type Database = {
             referencedRelation: "tags";
             referencedColumns: ["id", "user_id"];
           },
+          {
+            foreignKeyName: "note_tags_tag_id_user_id_fkey";
+            columns: ["tag_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "tags_with_counts";
+            referencedColumns: ["id", "user_id"];
+          },
         ];
       };
       note_views: {
@@ -247,6 +254,13 @@ export type Database = {
             referencedRelation: "collections";
             referencedColumns: ["id", "user_id"];
           },
+          {
+            foreignKeyName: "notes_collection_same_owner";
+            columns: ["collection_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "collections_with_counts";
+            referencedColumns: ["id", "user_id"];
+          },
         ];
       };
       profiles: {
@@ -307,26 +321,68 @@ export type Database = {
       collections_with_counts: {
         Row: {
           color: string | null;
-          created_at: string | null;
+          created_at: string;
           description: string | null;
           icon: string | null;
-          id: string | null;
-          name: string | null;
+          id: string;
+          name: string;
           note_count: number | null;
-          position: number | null;
-          updated_at: string | null;
-          user_id: string | null;
+          position: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          color?: string | null;
+          created_at?: string | null;
+          description?: string | null;
+          icon?: string | null;
+          id?: string | null;
+          name?: string | null;
+          note_count?: never;
+          position?: number | null;
+          updated_at?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          color?: string | null;
+          created_at?: string | null;
+          description?: string | null;
+          icon?: string | null;
+          id?: string | null;
+          name?: string | null;
+          note_count?: never;
+          position?: number | null;
+          updated_at?: string | null;
+          user_id?: string | null;
         };
         Relationships: [];
       };
       tags_with_counts: {
         Row: {
           color: string | null;
-          created_at: string | null;
-          id: string | null;
-          name: string | null;
+          created_at: string;
+          id: string;
+          name: string;
           note_count: number | null;
-          user_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          color?: string | null;
+          created_at?: string | null;
+          id?: string | null;
+          name?: string | null;
+          note_count?: never;
+          user_id?: string | null;
+        };
+        Update: {
+          color?: string | null;
+          created_at?: string | null;
+          id?: string | null;
+          name?: string | null;
+          note_count?: never;
+          user_id?: string | null;
         };
         Relationships: [];
       };
