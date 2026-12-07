@@ -14,12 +14,15 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const node = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="${id}"]`);
 const edges = (page: Page) => page.locator(".react-flow__edge");
 
-/** The node's position in graph coordinates, from React Flow's transform. */
+/**
+ * The node's position in graph coordinates, from React Flow's transform,
+ * rounded the way the app rounds positions before saving them.
+ */
 async function flowPosition(locator: Locator) {
   const transform = await locator.evaluate((element) => (element as HTMLElement).style.transform);
   const match = /translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(transform);
   if (!match) throw new Error(`Unexpected transform: ${transform}`);
-  return { x: Number(match[1]), y: Number(match[2]) };
+  return { x: Math.round(Number(match[1])), y: Math.round(Number(match[2])) };
 }
 
 async function center(locator: Locator) {
@@ -28,11 +31,24 @@ async function center(locator: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-async function waitForLayoutSave(page: Page) {
-  // Positions are saved shortly after a drag (or after the first layout).
-  await page.waitForResponse(
-    (response) => response.request().method() === "POST" && response.ok(),
-    { timeout: 5_000 },
+/**
+ * Waits for a server action call whose arguments contain every one of `parts`.
+ * Matching on the arguments tells a position save apart from, say, a link that
+ * is still being saved.
+ */
+function waitForAction(page: Page, ...parts: string[]) {
+  return page.waitForResponse(
+    (response) => {
+      const request = response.request();
+      const body = request.postData() ?? "";
+      return (
+        request.method() === "POST" &&
+        request.headers()["next-action"] !== undefined &&
+        parts.every((part) => body.includes(part)) &&
+        response.ok()
+      );
+    },
+    { timeout: 10_000 },
   );
 }
 
@@ -59,7 +75,8 @@ test("notes can be linked, arranged and opened on the graph", async ({ page }, t
   await expect(linked.getByRole("link", { name: "Beta" })).toBeVisible();
 
   // The graph shows all three notes and the link.
-  const layoutSaved = waitForLayoutSave(page);
+  // The automatic layout is saved once, for every note.
+  const layoutSaved = waitForAction(page, '"noteId"', alpha, beta, gamma);
   await page.goto("/graph");
   await expect(page.locator(".react-flow__node")).toHaveCount(3);
   await expect(edges(page)).toHaveCount(1);
@@ -67,6 +84,7 @@ test("notes can be linked, arranged and opened on the graph", async ({ page }, t
   await testInfo.attach("graph", { body: await page.screenshot(), contentType: "image/png" });
 
   // Drag from Gamma's dot onto Alpha to link them.
+  const linkSaved = waitForAction(page, '"sourceId"', gamma, alpha);
   const handle = node(page, gamma).locator(".graph-handle");
   const from = await center(handle);
   const to = await center(node(page, alpha));
@@ -75,11 +93,12 @@ test("notes can be linked, arranged and opened on the graph", async ({ page }, t
   await page.mouse.move(to.x, to.y, { steps: 12 });
   await page.mouse.up();
   await expect(edges(page)).toHaveCount(2);
+  await linkSaved;
 
   // Drag Beta somewhere else; the position is saved.
   const before = await flowPosition(node(page, beta));
   const betaCenter = await center(node(page, beta));
-  const saved = waitForLayoutSave(page);
+  const saved = waitForAction(page, '"noteId"', beta);
   await page.mouse.move(betaCenter.x, betaCenter.y);
   await page.mouse.down();
   await page.mouse.move(betaCenter.x + 120, betaCenter.y + 80, { steps: 10 });
