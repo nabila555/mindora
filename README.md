@@ -1,4 +1,4 @@
-# Second Brain
+# Mindora
 
 > _Your mind is for having ideas, not remembering everything._
 
