@@ -6,6 +6,7 @@ import {
   Folder,
   LayoutDashboard,
   Network,
+  Search,
   Settings,
   Tag,
   Trash2,
@@ -102,6 +103,16 @@ export const secondaryNav: NavItem[] = [
   },
 ];
 
+/** Pages reached from the header, the command palette or shortcuts. */
+export const utilityNav: NavItem[] = [
+  {
+    title: "Search",
+    href: "/search",
+    icon: Search,
+    description: "Find anything you have written, saved or archived.",
+  },
+];
+
 /** Account pages reached from the user menu rather than the sidebar. */
 export const accountNav: NavItem[] = [
   {
@@ -115,6 +126,7 @@ export const accountNav: NavItem[] = [
 export const allNavItems: NavItem[] = [
   ...primaryNav.flatMap((group) => group.items),
   ...secondaryNav,
+  ...utilityNav,
   ...accountNav,
 ];
 

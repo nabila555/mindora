@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-import { createNote, details, main, unique } from "./support/notes";
+import { createNote, details, main, unique, waitForAction } from "./support/notes";
 
 /**
  * Phase 3 journeys against the real stack. The desktop and mobile projects share
@@ -57,7 +57,9 @@ test("tags can be added to a note, renamed and deleted", async ({ page }) => {
   await details(page).getByRole("button", { name: "Add tag" }).click();
   const search = page.getByRole("textbox", { name: "Find or create a tag" });
   await search.fill(tag);
+  const tagSaved = waitForAction(page, tag);
   await search.press("Enter");
+  await tagSaved;
   await expect(
     details(page).getByRole("list", { name: "Tags on this note" }).getByText(tag),
   ).toBeVisible();
@@ -82,7 +84,7 @@ test("tags can be added to a note, renamed and deleted", async ({ page }) => {
   await expect(main(page).getByText(`#${renamed}`)).toBeHidden();
 });
 
-test("a note can join a collection, be pinned, and be deleted", async ({ page }) => {
+test("a note can join a collection, be pinned, and be moved to the trash", async ({ page }) => {
   const collection = unique("Project");
   await page.goto("/collections");
   await main(page)
@@ -111,10 +113,12 @@ test("a note can join a collection, be pinned, and be deleted", async ({ page })
   const pinned = main(page).getByRole("region", { name: "Pinned" });
   await pinned.getByRole("link", { name: new RegExp(title) }).click();
 
-  await details(page).getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await details(page).getByRole("button", { name: "Move to trash" }).click();
   await expect(page).toHaveURL(/\/notes$/);
+  await expect(page.getByText("Note moved to the trash")).toBeVisible();
   await expect(main(page).getByRole("link", { name: new RegExp(title) })).toBeHidden();
+
+  // Trashed notes leave their collection too.
 
   await page.goto("/collections");
   await main(page)

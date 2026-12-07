@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
-import { UpcomingSection } from "@/components/shared/upcoming-section";
+import { JournalPage } from "@/features/journal/components/journal-page";
 
 export const metadata: Metadata = { title: "Journal" };
 
-export default function JournalPage() {
-  return <UpcomingSection href="/journal" />;
+export default function TodayJournalPage() {
+  return <JournalPage date={Promise.resolve(undefined)} />;
 }

@@ -81,6 +81,14 @@ npm run check        # all of the above in CI order
   the CSS import is `@xyflow/react/style.css`. Keep every prop passed to `<ReactFlow>`
   referentially stable (module constants or `useCallback`). Theme it through the `--xy-*`
   variables in `globals.css`, not its own colour mode.
+- Notes are never hard-deleted from the UI except from the trash: use `trashNote()` /
+  `restoreNote()`, and `deleteNoteForever()` only matches notes already trashed. Lists
+  go through `listNotes()` with a `status`, so archived and trashed notes stay out.
+- Search snippets carry U+0001 / U+0002 match markers. Render them with
+  `HighlightedText` (`features/search`), never as HTML.
+- Open the palette, quick capture or the shortcut help from anywhere with
+  `emitAppEvent()` (`@/lib/app-events`); don't lift that state into layouts. New
+  single-key shortcuts go through `resolveKey()` in `features/shortcuts/shortcuts.ts`.
 - Schema changes go in a new file in `supabase/migrations/`, with RLS for any new table,
   tests in `tests/db/`, and updated `src/types/database.ts` (`npm run db:types`).
 - Use only the design tokens in `globals.css` (e.g. `bg-brand-subtle`, `text-muted-foreground`).

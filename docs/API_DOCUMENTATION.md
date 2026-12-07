@@ -102,11 +102,22 @@ The user comes from the session; any `user_id` in the form is ignored.
 | `createNoteAction`        | form: `kind?` (`note` / `idea`), `collectionId?` | Creates an empty note and redirects to `/notes/[id]`                                          |
 | `saveNoteAction`          | `{ id, title, content }` (editor JSON)           | `{ updatedAt }`. Used by autosave; `VALIDATION` if the document doesn't fit the editor schema |
 | `updateNoteAction`        | `{ id, kind?, isPinned?, collectionId? }`        | `ok`; `NOT_FOUND` for a missing note or collection. Only notes and ideas can change type      |
-| `deleteNoteAction`        | `id`                                             | Deletes permanently (the trash arrives in Phase 5)                                            |
 | `addTagToNoteAction`      | `{ noteId, tagId }`                              | `ok`, also when the tag was already there                                                     |
 | `removeTagFromNoteAction` | `{ noteId, tagId }`                              | `ok`                                                                                          |
 | `addTagByNameAction`      | `{ noteId, name }`                               | The tag (found or created, case-insensitive) after adding it to the note                      |
 | `quickCaptureAction`      | form: `text` (≤ 10 000 characters)               | `{ id }` of a new idea whose title is the first line                                          |
+
+#### Lifecycle and recently viewed
+
+| Action                    | Input              | Result                                                                                         |
+| ------------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
+| `trashNoteAction`         | `id`               | `ok`; sets `deleted_at` and unpins. `NOT_FOUND` if the note is missing or already in the trash |
+| `restoreNoteAction`       | `id`               | `ok`; `CONFLICT` when a journal page for the same day exists outside the trash                 |
+| `deleteNoteForeverAction` | `id`               | `ok`; only deletes a note that is in the trash. Tags, links, views and positions go with it    |
+| `emptyTrashAction`        | —                  | `{ count }` of notes deleted for good                                                          |
+| `setArchivedAction`       | `{ id, archived }` | `ok`; archiving sets `archived_at` and unpins                                                  |
+| `recordViewAction`        | `id`               | `ok`; upserts `note_views`. Called from the note page after it renders; not revalidated        |
+| `listRecentNotesAction`   | —                  | Up to 5 recently viewed, non-trashed notes as `{ id, kind, title }`, for the command palette   |
 
 Documents are parsed with the editor's own ProseMirror schema on the server
 (`src/features/notes/content.ts`): unknown nodes and links other than http(s) and mailto
@@ -166,14 +177,34 @@ the fetcher directly, so there is no public endpoint that could be abused as a p
 Note ids are validated as UUIDs before they are used in the PostgREST `or()` filters that
 find a link in either direction.
 
+### Search — `src/features/search/actions.ts`
+
+| Action              | Input                                       | Result                                                                                                                                             |
+| ------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `searchNotesAction` | `{ query, limit? }` (limit 1–50, default 8) | Results of `search_notes()`: id, kind, title, url, page details, journal date, archived flag, updated time and a snippet. Empty for an empty query |
+
+The query is trimmed and cut to 200 characters. The `/search?q=` page calls the same
+service with a limit of 50.
+
+### Journal — `src/features/journal/actions.ts`
+
+| Action                    | Input                                  | Result                                                                                  |
+| ------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------- |
+| `startJournalEntryAction` | form: `date` (`YYYY-MM-DD`, 1900–2100) | Creates the day's page, or reuses the existing one, then redirects to `/journal/[date]` |
+
+### `search_notes(query text, result_limit integer default 20)`
+
+A SQL function, callable by `authenticated` only. It runs as the caller, so RLS on
+`notes` applies. `search_query()` turns the text into a prefix tsquery from at most 8
+words of letters and digits. Results exclude trashed notes, rank archived notes last, and
+carry a `ts_headline` snippet with matches between U+0001 and U+0002.
+
 ## Client-side persistence
 
-Only UI preferences are kept outside the database: the theme (`localStorage`) and the
-sidebar state (a cookie). The Supabase session lives in HTTP cookies managed by
+Only UI preferences are kept outside the database: the theme and whether single-key
+shortcuts are on (`localStorage`), and the sidebar state (a cookie). The Supabase session lives in HTTP cookies managed by
 `@supabase/ssr`. No user content is stored outside the database.
 
 ## Planned
 
-| Phase | Surface                            | Purpose                         |
-| ----- | ---------------------------------- | ------------------------------- |
-| 5     | Search, journal, lifecycle actions | Search, archive, trash, restore |
+Phase 6 adds no new API surface; it covers quality assurance and release.

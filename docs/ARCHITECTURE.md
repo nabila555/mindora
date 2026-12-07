@@ -72,7 +72,7 @@ src/
   components/
     ui/                 shadcn/ui primitives (generated, owned)
     layout/             app sidebar, header, brand, page header/container
-    shared/             empty / error states, skeletons, confirm dialog, upcoming section
+    shared/             empty / error states, skeletons, confirm dialog
     theme/              theme provider, toggle, settings picker
     dashboard/          dashboard sections
   config/               site metadata and navigation
@@ -142,6 +142,28 @@ menu, and redirects to login if there is no session.
   panel offers "Open note". The note page's "Linked notes" section does everything without
   the graph.
 
+## Search, journal and lifecycle
+
+- **Search:** `search_notes()` does ranking and snippets in Postgres; `searchNotes()`
+  (`src/features/search/service.ts`) calls it with `rpc`. The `/search` page is a plain
+  GET form rendered on the server. The command palette (`cmdk`, its own filtering off)
+  asks `searchNotesAction` 150 ms after the last keystroke and ignores stale answers.
+  Snippets are split on U+0001 / U+0002 by `splitHighlights()` and rendered as `<mark>`
+  elements, so no HTML from the database is ever rendered.
+- **Lifecycle:** every list shows active notes (`deleted_at` and `archived_at` null)
+  unless `listNotes()` is asked for `archived` or `trashed`. The note page loads
+  archived notes (with a banner) but not trashed ones. Deleting for good only works on
+  notes already in the trash.
+- **Journal:** `/journal` renders today in the profile's time zone; `/journal/[date]` any
+  valid day. A page is created on demand by `startJournalEntryAction`; the database's
+  unique index keeps it to one per day, and a race returns the existing page.
+- **Recently viewed:** a tiny client component on the note and journal pages calls
+  `recordViewAction` after render (an upsert on `note_views`).
+- **App events and shortcuts:** `src/lib/app-events.ts` lets the palette, header and
+  shortcuts open the palette, quick capture or the shortcut help without sharing state.
+  `KeyboardShortcuts` maps single keys through the pure `resolveKey()` and ignores keys
+  typed into fields or pressed while a dialog is open. `Ctrl/⌘+K` belongs to the palette.
+
 ## Design system
 
 - **Tokens** live in `src/app/globals.css` as CSS variables, with a `:root` (light) and a
@@ -167,8 +189,9 @@ the Next.js "preventing flash before hydration" guide and replaces `next-themes`
 
 ## App shell and navigation
 
-- Navigation is defined once in `src/config/navigation.ts`. The sidebar, the header title
-  and the placeholder pages all read from it.
+- Navigation is defined once in `src/config/navigation.ts`. The sidebar, the header title,
+  the command palette and the page headers all read from it. `utilityNav` holds pages that
+  are reached from the header rather than the sidebar (Search).
 - The sidebar (shadcn `Sidebar`, `inset` variant, collapsible to icons) stores its state in
   the `sidebar_state` cookie. The server reads that cookie, so a reload renders the right
   state without a jump. Below `md` it becomes a sheet that closes after navigating.

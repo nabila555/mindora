@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { createNote, details } from "./support/notes";
+import { createNote, details, waitForAction } from "./support/notes";
 import { createConfirmedUser } from "./support/supabase";
 
 /**
@@ -31,27 +31,6 @@ async function center(locator: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/**
- * Waits for a server action call whose arguments contain every one of `parts`.
- * Matching on the arguments tells a position save apart from, say, a link that
- * is still being saved.
- */
-function waitForAction(page: Page, ...parts: string[]) {
-  return page.waitForResponse(
-    (response) => {
-      const request = response.request();
-      const body = request.postData() ?? "";
-      return (
-        request.method() === "POST" &&
-        request.headers()["next-action"] !== undefined &&
-        parts.every((part) => body.includes(part)) &&
-        response.ok()
-      );
-    },
-    { timeout: 10_000 },
-  );
-}
-
 test("notes can be linked, arranged and opened on the graph", async ({ page }, testInfo) => {
   const user = await createConfirmedUser("graph", "Graph Tester");
   await page.goto("/login");
@@ -68,9 +47,12 @@ test("notes can be linked, arranged and opened on the graph", async ({ page }, t
   await page.goto(`/notes/${alpha}`);
   await details(page).getByRole("button", { name: "Link a note" }).click();
   await page.getByRole("textbox", { name: "Search notes to link" }).fill("Bet");
+  // The link shows at once; wait for the server to save it before reloading.
+  const linkedSaved = waitForAction(page, '"sourceId"', alpha, beta);
   await page.getByRole("button", { name: "Beta" }).click();
   const linked = details(page).getByRole("list", { name: "Linked notes" });
   await expect(linked.getByRole("link", { name: "Beta" })).toBeVisible();
+  await linkedSaved;
   await page.reload();
   await expect(linked.getByRole("link", { name: "Beta" })).toBeVisible();
 

@@ -48,6 +48,12 @@ export function mockSupabase(results: Record<string, QueryResult | QueryResult[]
 
   const client = {
     from: (table: string) => builder(table),
+    /** Recorded under the table name `rpc:<function>`, method `rpc`. */
+    rpc: (fn: string, args?: unknown) => {
+      const table = `rpc:${fn}`;
+      calls.push({ table, method: "rpc", args: [args] });
+      return builder(table);
+    },
   };
 
   /** Calls of one method on one table, e.g. `called("notes", "insert")`. */

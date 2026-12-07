@@ -14,6 +14,7 @@ export const DEFAULT_AUTHENTICATED_PATH = "/dashboard";
 export const PROTECTED_PREFIXES = [
   "/dashboard",
   "/notes",
+  "/search",
   "/journal",
   "/bookmarks",
   "/graph",

@@ -17,7 +17,7 @@ import {
 } from "./types";
 
 const SUMMARY_COLUMNS =
-  "id, kind, title, excerpt, url, url_meta, is_pinned, collection_id, updated_at" as const;
+  "id, kind, title, excerpt, url, url_meta, journal_date, is_pinned, collection_id, archived_at, deleted_at, updated_at" as const;
 
 const NOT_FOUND = "This note no longer exists.";
 const SAVE_FAILED = "Your changes couldn't be saved. Please try again.";
@@ -29,8 +29,11 @@ type SummaryRow = {
   excerpt: string | null;
   url: string | null;
   url_meta: Json | null;
+  journal_date: string | null;
   is_pinned: boolean;
   collection_id: string | null;
+  archived_at: string | null;
+  deleted_at: string | null;
   updated_at: string;
 };
 
@@ -42,8 +45,11 @@ function toSummary(row: SummaryRow, tags: TagRef[]): NoteSummary {
     excerpt: row.excerpt ?? "",
     url: row.url,
     urlMeta: parseUrlMeta(row.url_meta),
+    journalDate: row.journal_date,
     isPinned: row.is_pinned,
     collectionId: row.collection_id,
+    archivedAt: row.archived_at,
+    deletedAt: row.deleted_at,
     updatedAt: row.updated_at,
     tags,
   };
@@ -73,9 +79,14 @@ async function tagsForNotes(
   return byNote;
 }
 
+/** Which part of the note lifecycle a list shows. */
+export type NoteStatus = "active" | "archived" | "trashed";
+
 export type ListNotesOptions = {
   kinds: NoteKind[];
+  status?: NoteStatus;
   collectionId?: string;
+  tagId?: string;
   pinnedOnly?: boolean;
   /** Pinned notes first (default). Off for pure recency. */
   pinnedFirst?: boolean;
@@ -84,28 +95,53 @@ export type ListNotesOptions = {
 
 export type NoteList = { notes: NoteSummary[]; hasMore: boolean };
 
-/** Active notes (not archived or trashed), pinned first unless told otherwise, then most recently edited. */
+/**
+ * Notes in one lifecycle state. Active lists put pinned notes first (unless told
+ * otherwise), then the most recently edited; the archive and trash list the most
+ * recently archived or trashed first.
+ */
 export async function listNotes(
   supabase: SupabaseServerClient,
-  { kinds, collectionId, pinnedOnly = false, pinnedFirst = true, limit = 100 }: ListNotesOptions,
+  {
+    kinds,
+    status = "active",
+    collectionId,
+    tagId,
+    pinnedOnly = false,
+    pinnedFirst = true,
+    limit = 100,
+  }: ListNotesOptions,
 ): Promise<NoteList> {
-  let query = supabase
-    .from("notes")
-    .select(SUMMARY_COLUMNS)
-    .in("kind", kinds)
-    .is("deleted_at", null)
-    .is("archived_at", null);
+  // Filtering on an inner-joined relation keeps only notes that have the tag.
+  let query = tagId
+    ? supabase
+        .from("notes")
+        .select(`${SUMMARY_COLUMNS}, note_tags!inner(tag_id)`)
+        .eq("note_tags.tag_id", tagId)
+    : supabase.from("notes").select(SUMMARY_COLUMNS);
+  query = query.in("kind", kinds);
+
+  if (status === "trashed") {
+    query = query.not("deleted_at", "is", null).order("deleted_at", { ascending: false });
+  } else {
+    query = query.is("deleted_at", null);
+    if (status === "archived") {
+      query = query.not("archived_at", "is", null).order("archived_at", { ascending: false });
+    } else {
+      query = query.is("archived_at", null);
+      if (pinnedFirst) query = query.order("is_pinned", { ascending: false });
+    }
+  }
   if (collectionId) query = query.eq("collection_id", collectionId);
   if (pinnedOnly) query = query.eq("is_pinned", true);
 
-  if (pinnedFirst) query = query.order("is_pinned", { ascending: false });
   const { data, error } = await query
     .order("updated_at", { ascending: false })
     .order("id")
     .limit(limit + 1);
   if (error) throw new Error(`Could not load notes: ${error.message}`);
 
-  const rows = data.slice(0, limit);
+  const rows: SummaryRow[] = data.slice(0, limit);
   const tags = await tagsForNotes(
     supabase,
     rows.map((row) => row.id),
@@ -224,13 +260,86 @@ export async function updateNote(
   return data.length === 1 ? ok() : fail("NOT_FOUND", NOT_FOUND);
 }
 
-/** Permanently deletes a note. Its tags, links and views go with it. */
-export async function deleteNote(
+/** Moves a note to the trash. It keeps its tags and links until deleted for good. */
+export async function trashNote(supabase: SupabaseServerClient, id: string): Promise<ActionResult> {
+  const { data, error } = await supabase
+    .from("notes")
+    .update({ deleted_at: new Date().toISOString(), is_pinned: false })
+    .eq("id", id)
+    .is("deleted_at", null)
+    .select("id");
+  if (error) return fail("INTERNAL", "The note couldn't be moved to the trash. Please try again.");
+  return data.length === 1 ? ok() : fail("NOT_FOUND", NOT_FOUND);
+}
+
+/** Takes a note out of the trash. */
+export async function restoreNote(
   supabase: SupabaseServerClient,
   id: string,
 ): Promise<ActionResult> {
-  const { data, error } = await supabase.from("notes").delete().eq("id", id).select("id");
+  const { data, error } = await supabase
+    .from("notes")
+    .update({ deleted_at: null })
+    .eq("id", id)
+    .not("deleted_at", "is", null)
+    .select("id");
+  if (error) {
+    // Only one journal page per day may be outside the trash.
+    if (pgCode(error) === PG.uniqueViolation) {
+      return fail(
+        "CONFLICT",
+        "You already have a journal page for that day. Move it to the trash first, or copy what you need from this one.",
+      );
+    }
+    return fail("INTERNAL", "The note couldn't be restored. Please try again.");
+  }
+  return data.length === 1 ? ok() : fail("NOT_FOUND", "This note is no longer in the trash.");
+}
+
+/** Deletes a note from the trash for good. Its tags, links and views go with it. */
+export async function deleteNoteForever(
+  supabase: SupabaseServerClient,
+  id: string,
+): Promise<ActionResult> {
+  const { data, error } = await supabase
+    .from("notes")
+    .delete()
+    .eq("id", id)
+    .not("deleted_at", "is", null)
+    .select("id");
   if (error) return fail("INTERNAL", "The note couldn't be deleted. Please try again.");
+  return data.length === 1 ? ok() : fail("NOT_FOUND", "This note is no longer in the trash.");
+}
+
+/** Deletes everything in the trash for good and returns how many notes went. */
+export async function emptyTrash(
+  supabase: SupabaseServerClient,
+): Promise<ActionResult<{ count: number }>> {
+  const { data, error } = await supabase
+    .from("notes")
+    .delete()
+    .not("deleted_at", "is", null)
+    .select("id");
+  if (error) return fail("INTERNAL", "The trash couldn't be emptied. Please try again.");
+  return ok({ count: data.length });
+}
+
+/** Archives a note (hiding it from lists) or brings it back. */
+export async function setArchived(
+  supabase: SupabaseServerClient,
+  id: string,
+  archived: boolean,
+): Promise<ActionResult> {
+  const changes = archived
+    ? { archived_at: new Date().toISOString(), is_pinned: false }
+    : { archived_at: null };
+  const { data, error } = await supabase
+    .from("notes")
+    .update(changes)
+    .eq("id", id)
+    .is("deleted_at", null)
+    .select("id");
+  if (error) return fail("INTERNAL", SAVE_FAILED);
   return data.length === 1 ? ok() : fail("NOT_FOUND", NOT_FOUND);
 }
 
@@ -258,4 +367,45 @@ export async function removeTagFromNote(
     .eq("note_id", noteId)
     .eq("tag_id", tagId);
   return error ? fail("INTERNAL", "The tag couldn't be removed. Please try again.") : ok();
+}
+
+/** Remembers that the user opened a note, for "Recently viewed". */
+export async function recordView(
+  supabase: SupabaseServerClient,
+  noteId: string,
+): Promise<ActionResult> {
+  const { error } = await supabase
+    .from("note_views")
+    .upsert(
+      { note_id: noteId, viewed_at: new Date().toISOString() },
+      { onConflict: "user_id,note_id" },
+    );
+  // A view of a note that was just deleted isn't worth reporting.
+  if (error) {
+    return pgCode(error) === PG.foreignKeyViolation
+      ? fail("NOT_FOUND", NOT_FOUND)
+      : fail("INTERNAL", "The view couldn't be recorded.");
+  }
+  return ok();
+}
+
+/** Notes the user opened most recently, newest first. Trashed notes are left out. */
+export async function listRecentlyViewed(
+  supabase: SupabaseServerClient,
+  limit: number,
+): Promise<NoteSummary[]> {
+  const { data, error } = await supabase
+    .from("note_views")
+    .select(`viewed_at, notes!inner(${SUMMARY_COLUMNS})`)
+    .is("notes.deleted_at", null)
+    .order("viewed_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`Could not load recently viewed notes: ${error.message}`);
+
+  const rows: SummaryRow[] = data.map((view) => view.notes);
+  const tags = await tagsForNotes(
+    supabase,
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => toSummary(row, tags.get(row.id) ?? []));
 }

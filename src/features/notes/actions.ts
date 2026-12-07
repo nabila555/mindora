@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/features/auth/session";
 import { findOrCreateTag } from "@/features/tags/service";
 import { tagNameSchema } from "@/features/tags/schemas";
 import {
+  fail,
   formFields,
   ok,
   unauthenticated,
@@ -14,10 +15,11 @@ import {
   type FormState,
 } from "@/lib/action-result";
 import { revalidateApp } from "@/lib/revalidate";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, type SupabaseServerClient } from "@/lib/supabase/server";
 
 import { textToDoc, titleFromText } from "./content";
 import {
+  archiveSchema,
   createNoteSchema,
   idSchema,
   noteTagSchema,
@@ -28,12 +30,21 @@ import {
 import {
   addTagToNote,
   createNote,
-  deleteNote,
+  deleteNoteForever,
+  emptyTrash,
+  listRecentlyViewed,
+  recordView,
   removeTagFromNote,
+  restoreNote,
   saveNoteContent,
+  setArchived,
+  trashNote,
   updateNote,
 } from "./service";
-import type { TagRef } from "./types";
+import { displayTitle, type NoteKind, type TagRef } from "./types";
+
+/** How many recently viewed notes the command palette shows. */
+const RECENT_IN_PALETTE = 5;
 
 /** Creates an empty note and opens it in the editor. */
 export async function createNoteAction(
@@ -81,13 +92,50 @@ export async function updateNoteAction(input: unknown): Promise<ActionResult> {
   return result;
 }
 
-export async function deleteNoteAction(id: unknown): Promise<ActionResult> {
+/** Runs a lifecycle change on one note, by id, then refreshes the app. */
+async function withNoteId(
+  id: unknown,
+  run: (supabase: SupabaseServerClient, id: string) => Promise<ActionResult>,
+): Promise<ActionResult> {
   if (!(await getCurrentUser())) return unauthenticated();
   const parsed = idSchema.safeParse(id);
   if (!parsed.success) return validationFailure(parsed.error);
 
   const supabase = await createSupabaseServerClient();
-  const result = await deleteNote(supabase, parsed.data);
+  const result = await run(supabase, parsed.data);
+  if (result.ok) revalidateApp();
+  return result;
+}
+
+/** Moves a note to the trash, where it can be restored. */
+export async function trashNoteAction(id: unknown): Promise<ActionResult> {
+  return withNoteId(id, trashNote);
+}
+
+export async function restoreNoteAction(id: unknown): Promise<ActionResult> {
+  return withNoteId(id, restoreNote);
+}
+
+/** Deletes a note that is already in the trash, for good. */
+export async function deleteNoteForeverAction(id: unknown): Promise<ActionResult> {
+  return withNoteId(id, deleteNoteForever);
+}
+
+export async function emptyTrashAction(): Promise<ActionResult<{ count: number }>> {
+  if (!(await getCurrentUser())) return unauthenticated();
+  const supabase = await createSupabaseServerClient();
+  const result = await emptyTrash(supabase);
+  if (result.ok) revalidateApp();
+  return result;
+}
+
+export async function setArchivedAction(input: unknown): Promise<ActionResult> {
+  if (!(await getCurrentUser())) return unauthenticated();
+  const parsed = archiveSchema.safeParse(input);
+  if (!parsed.success) return validationFailure(parsed.error);
+
+  const supabase = await createSupabaseServerClient();
+  const result = await setArchived(supabase, parsed.data.id, parsed.data.archived);
   if (result.ok) revalidateApp();
   return result;
 }
@@ -150,4 +198,31 @@ export async function quickCaptureAction(
   });
   if (created.ok) revalidateApp();
   return created;
+}
+
+/**
+ * Records that the note was opened. Called from the note page after it renders;
+ * it does not refresh other pages.
+ */
+export async function recordViewAction(id: unknown): Promise<ActionResult> {
+  if (!(await getCurrentUser())) return unauthenticated();
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return validationFailure(parsed.error);
+
+  const supabase = await createSupabaseServerClient();
+  return recordView(supabase, parsed.data);
+}
+
+export type RecentNote = { id: string; kind: NoteKind; title: string };
+
+/** The few notes opened most recently, for the command palette. */
+export async function listRecentNotesAction(): Promise<ActionResult<RecentNote[]>> {
+  if (!(await getCurrentUser())) return unauthenticated();
+  const supabase = await createSupabaseServerClient();
+  try {
+    const notes = await listRecentlyViewed(supabase, RECENT_IN_PALETTE);
+    return ok(notes.map((note) => ({ id: note.id, kind: note.kind, title: displayTitle(note) })));
+  } catch {
+    return fail("INTERNAL", "Recent notes couldn't be loaded.");
+  }
 }
