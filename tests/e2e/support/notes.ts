@@ -21,3 +21,24 @@ export async function createNote(page: Page, title: string, body: string): Promi
   await expect(saveStatus(page)).toHaveText(/Saved/, { timeout: 10_000 });
   return new URL(page.url()).pathname.split("/").pop()!;
 }
+
+/**
+ * Waits for a server action call whose arguments contain every one of `parts`.
+ * Matching on the arguments tells a position save apart from, say, a link that
+ * is still being saved.
+ */
+export function waitForAction(page: Page, ...parts: string[]) {
+  return page.waitForResponse(
+    (response) => {
+      const request = response.request();
+      const body = request.postData() ?? "";
+      return (
+        request.method() === "POST" &&
+        request.headers()["next-action"] !== undefined &&
+        parts.every((part) => body.includes(part)) &&
+        response.ok()
+      );
+    },
+    { timeout: 10_000 },
+  );
+}

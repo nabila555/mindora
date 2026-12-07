@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { createNote, details } from "./support/notes";
+import { createNote, details, waitForAction } from "./support/notes";
 import { createConfirmedUser } from "./support/supabase";
 
 /**
@@ -29,27 +29,6 @@ async function center(locator: Locator) {
   const box = await locator.boundingBox();
   if (!box) throw new Error("Element is not visible");
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
-/**
- * Waits for a server action call whose arguments contain every one of `parts`.
- * Matching on the arguments tells a position save apart from, say, a link that
- * is still being saved.
- */
-function waitForAction(page: Page, ...parts: string[]) {
-  return page.waitForResponse(
-    (response) => {
-      const request = response.request();
-      const body = request.postData() ?? "";
-      return (
-        request.method() === "POST" &&
-        request.headers()["next-action"] !== undefined &&
-        parts.every((part) => body.includes(part)) &&
-        response.ok()
-      );
-    },
-    { timeout: 10_000 },
-  );
 }
 
 test("notes can be linked, arranged and opened on the graph", async ({ page }, testInfo) => {

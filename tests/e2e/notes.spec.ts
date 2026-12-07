@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-import { createNote, details, main, unique } from "./support/notes";
+import { createNote, details, main, unique, waitForAction } from "./support/notes";
 
 /**
  * Phase 3 journeys against the real stack. The desktop and mobile projects share
@@ -57,7 +57,9 @@ test("tags can be added to a note, renamed and deleted", async ({ page }) => {
   await details(page).getByRole("button", { name: "Add tag" }).click();
   const search = page.getByRole("textbox", { name: "Find or create a tag" });
   await search.fill(tag);
+  const tagSaved = waitForAction(page, tag);
   await search.press("Enter");
+  await tagSaved;
   await expect(
     details(page).getByRole("list", { name: "Tags on this note" }).getByText(tag),
   ).toBeVisible();

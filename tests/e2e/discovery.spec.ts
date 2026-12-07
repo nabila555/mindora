@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createNote, details, main, unique } from "./support/notes";
+import { createNote, details, main, unique, waitForAction } from "./support/notes";
 
 /** Phase 5: tag filtering and recently viewed notes. */
 
@@ -16,7 +16,10 @@ test("the notes list can be filtered by tag from the tags page", async ({ page }
   await details(page).getByRole("button", { name: "Add tag" }).click();
   const search = page.getByRole("textbox", { name: "Find or create a tag" });
   await search.fill(tag);
+  // The tag shows at once; wait for the server to save it before leaving the page.
+  const tagSaved = waitForAction(page, tag);
   await search.press("Enter");
+  await tagSaved;
   await expect(
     details(page).getByRole("list", { name: "Tags on this note" }).getByText(tag),
   ).toBeVisible();

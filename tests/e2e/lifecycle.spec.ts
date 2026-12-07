@@ -66,5 +66,5 @@ test("a trashed note can be undone, restored, and deleted for good", async ({ pa
 
   // Streamed notFound(): the page says so, though the status code is already 200.
   await page.goto(`/notes/${id}`);
-  await expect(page.getByText("Page not found")).toBeVisible();
+  await expect(main(page).getByText("Note not found")).toBeVisible();
 });
