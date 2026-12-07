@@ -9,7 +9,7 @@ verified on GitHub. The next phase starts only after explicit approval.
 | 0     | Planning and repository setup | ✅ Complete    |
 | 1     | UI foundation and dashboard   | ✅ Complete    |
 | 2     | Authentication and database   | ✅ Complete    |
-| 3     | Notes and quick capture       | ⏳ Not started |
+| 3     | Notes and quick capture       | ✅ Complete    |
 | 4     | Knowledge graph               | ⏳ Not started |
 | 5     | Search and productivity       | ⏳ Not started |
 | 6     | Quality assurance and release | ⏳ Not started |
@@ -57,9 +57,20 @@ A browser Supabase client was not needed yet and is deferred until a feature use
 
 ## Phase 3 — Notes and quick capture
 
-- Notes CRUD, Tiptap editor, autosave with save-state indicator
-- Tags, collections, bookmarks (with metadata fetching)
-- Quick capture dialog
+- [x] Notes and ideas: create, edit, pin, change type, delete
+- [x] Tiptap editor (headings, lists, quotes, code, links) with a keyboard-accessible
+      toolbar; documents validated against the editor schema on the server
+- [x] Autosave (debounced, ordered, retried on demand) with a save-state indicator,
+      `Ctrl/⌘+S`, and a warning before leaving with unsaved changes
+- [x] Tags (add/create from a note, rename, delete) and collections (create, edit, delete,
+      assign, collection page)
+- [x] Bookmarks with page metadata fetched on the server, protected against SSRF
+- [x] Quick capture dialog in the header (first line becomes the title)
+- [x] Dashboard: recent notes, ideas inbox and pinned notes from real data
+- [x] Unit tests (actions, editor content, autosave, metadata fetcher), database tests for
+      the listing views, E2E journeys
+
+Deleting is permanent until the trash arrives in Phase 5. Tag filtering is also Phase 5.
 
 ## Phase 4 — Knowledge graph
 

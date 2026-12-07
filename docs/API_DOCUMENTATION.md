@@ -30,7 +30,9 @@ type ActionErrorCode = "UNAUTHENTICATED" | "VALIDATION" | "NOT_FOUND" | "CONFLIC
 1. Resolves the current user from the session; returns `UNAUTHENTICATED` if there is none.
 2. Parses its input with the feature's Zod schema; returns `VALIDATION` with field errors.
 3. Calls the feature service. RLS guarantees the user can only touch their own rows.
-4. Revalidates affected paths or cache tags.
+4. Revalidates the app layout (`revalidateApp()` in `src/lib/revalidate.ts`) so lists, counts
+   and the dashboard are fresh. Autosave is the exception: it does not revalidate on every
+   keystroke.
 
 Auth actions are the exception to step 1: they run before there is a session.
 
@@ -93,6 +95,64 @@ messages in `src/features/auth/errors.ts`; raw server messages are never shown.
 
 The user comes from the session; any `user_id` in the form is ignored.
 
+### Notes — `src/features/notes/actions.ts`
+
+| Action                    | Input                                            | Result                                                                                        |
+| ------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `createNoteAction`        | form: `kind?` (`note` / `idea`), `collectionId?` | Creates an empty note and redirects to `/notes/[id]`                                          |
+| `saveNoteAction`          | `{ id, title, content }` (editor JSON)           | `{ updatedAt }`. Used by autosave; `VALIDATION` if the document doesn't fit the editor schema |
+| `updateNoteAction`        | `{ id, kind?, isPinned?, collectionId? }`        | `ok`; `NOT_FOUND` for a missing note or collection. Only notes and ideas can change type      |
+| `deleteNoteAction`        | `id`                                             | Deletes permanently (the trash arrives in Phase 5)                                            |
+| `addTagToNoteAction`      | `{ noteId, tagId }`                              | `ok`, also when the tag was already there                                                     |
+| `removeTagFromNoteAction` | `{ noteId, tagId }`                              | `ok`                                                                                          |
+| `addTagByNameAction`      | `{ noteId, name }`                               | The tag (found or created, case-insensitive) after adding it to the note                      |
+| `quickCaptureAction`      | form: `text` (≤ 10 000 characters)               | `{ id }` of a new idea whose title is the first line                                          |
+
+Documents are parsed with the editor's own ProseMirror schema on the server
+(`src/features/notes/content.ts`): unknown nodes and links other than http(s) and mailto
+are rejected, documents are capped at 1 MB, and the plain-text projection used for
+previews and search is derived on the server, never taken from the client.
+
+### Tags — `src/features/tags/actions.ts`
+
+| Action            | Input          | Result                                                             |
+| ----------------- | -------------- | ------------------------------------------------------------------ |
+| `createTagAction` | form: `name`   | `{ id, name }`; `CONFLICT` with a field error for a duplicate name |
+| `renameTagAction` | `{ id, name }` | `ok`; `CONFLICT`, `NOT_FOUND`                                      |
+| `deleteTagAction` | `{ id }`       | `ok`; removes the tag from every note                              |
+
+Names are trimmed, lose leading `#`, collapse spaces and are at most 50 characters.
+
+### Collections — `src/features/collections/actions.ts`
+
+| Action                   | Input                              | Result                                     |
+| ------------------------ | ---------------------------------- | ------------------------------------------ |
+| `createCollectionAction` | form: `name`, `description?`       | `{ id }`; `CONFLICT` for a duplicate name  |
+| `updateCollectionAction` | form: `id`, `name`, `description?` | `ok`; `CONFLICT`, `NOT_FOUND`              |
+| `deleteCollectionAction` | `{ id }`                           | `ok`; its notes stay, without a collection |
+
+### Bookmarks — `src/features/bookmarks/actions.ts`
+
+| Action                  | Input          | Result                                                                      |
+| ----------------------- | -------------- | --------------------------------------------------------------------------- |
+| `createBookmarkAction`  | form: `url`    | `{ id, detailsFound }`. The link is saved even if its page can't be read    |
+| `refreshBookmarkAction` | `{ id, url? }` | `{ detailsFound }`; changes the address if one is given, re-fetches details |
+
+Addresses are normalised (`example.com` → `https://example.com/`) and must be http(s) on the
+default port with no user name or password. Page details (title, description, site name,
+icon) are fetched on the server by `src/features/bookmarks/metadata.ts`, which:
+
+- resolves the host itself and refuses loopback, private, link-local, CGNAT, multicast and
+  other non-public IPv4/IPv6 ranges **at connection time**, so DNS rebinding can't slip
+  through;
+- follows at most 4 redirects, checking each target the same way;
+- gives up after 6 seconds, reads at most 512 KB, and only parses HTML;
+- sends no cookies or credentials, and stores only short, cleaned text and an http(s)
+  icon URL.
+
+The originally planned `POST /api/bookmarks/metadata` route was not needed: the actions call
+the fetcher directly, so there is no public endpoint that could be abused as a proxy.
+
 ## Client-side persistence
 
 Only UI preferences are kept outside the database: the theme (`localStorage`) and the
@@ -101,9 +161,7 @@ sidebar state (a cookie). The Supabase session lives in HTTP cookies managed by
 
 ## Planned
 
-| Phase | Surface                            | Purpose                           |
-| ----- | ---------------------------------- | --------------------------------- |
-| 3     | Notes, tags, collections actions   | CRUD and autosave                 |
-| 3     | `POST /api/bookmarks/metadata`     | Fetch title/description for a URL |
-| 4     | Link and graph-position actions    | Connect, disconnect, save layout  |
-| 5     | Search, journal, lifecycle actions | Search, archive, trash, restore   |
+| Phase | Surface                            | Purpose                          |
+| ----- | ---------------------------------- | -------------------------------- |
+| 4     | Link and graph-position actions    | Connect, disconnect, save layout |
+| 5     | Search, journal, lifecycle actions | Search, archive, trash, restore  |

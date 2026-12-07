@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { findNavItem } from "@/config/navigation";
+import { QuickCapture } from "@/features/notes/components/quick-capture";
 
 export function AppHeader() {
   const pathname = usePathname();
@@ -35,6 +36,7 @@ export function AppHeader() {
         {current?.title}
       </p>
       <div className="ml-auto flex items-center gap-1">
+        <QuickCapture />
         <ThemeToggle />
       </div>
     </header>

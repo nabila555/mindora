@@ -70,6 +70,13 @@ npm run check        # all of the above in CI order
   pass every `next` redirect through `safeRedirectPath()`.
 - Server actions return `ActionResult` (`@/lib/action-result`) and never throw for expected
   failures. Forms use `useActionState` and the components in `src/components/forms`.
+- After a mutation call `revalidateApp()` (`@/lib/revalidate`). Autosave deliberately
+  doesn't. Map Postgres errors with `pgCode()` / `PG` from `@/lib/supabase/errors`.
+- Note documents are validated on the server with `parseEditorDoc()` against the editor's
+  own extensions (`features/notes/content.ts`). Add editor extensions there, not in the
+  component.
+- Never `fetch()` a user-supplied URL on the server directly; use the bookmark fetcher
+  (`features/bookmarks/metadata.ts`), which blocks private addresses.
 - Schema changes go in a new file in `supabase/migrations/`, with RLS for any new table,
   tests in `tests/db/`, and updated `src/types/database.ts` (`npm run db:types`).
 - Use only the design tokens in `globals.css` (e.g. `bg-brand-subtle`, `text-muted-foreground`).

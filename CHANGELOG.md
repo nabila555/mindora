@@ -6,6 +6,36 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added — Phase 3: notes and quick capture
+
+- Notes and ideas with a Tiptap 3 editor (headings, bold, italic, strike, code, lists,
+  quotes, code blocks, links limited to http(s) and mailto). Documents are checked against
+  the editor schema on the server before they are stored, together with their plain text.
+- Autosave: debounced, one request at a time, never out of order, keeps unsaved text on
+  failure with a Retry button, saves on `Ctrl/⌘+S`, and warns before leaving the page
+  with unsaved changes. A status indicator shows Saved / Saving… / Unsaved / Not saved.
+- Note details panel: type (note / idea), collection, tags, pin to dashboard, delete.
+- Tags page (create, rename, delete, note counts) and a tag picker on every note that finds
+  or creates tags.
+- Collections page, collection detail page, create / edit / delete dialogs.
+- Bookmarks: save a link, fetch its title, description, site name and icon on the server,
+  edit the address and refresh the details. The fetcher refuses private, loopback and
+  link-local addresses (checked again on every DNS lookup and redirect), non-standard
+  ports and credentials in URLs, and limits time, size and redirects.
+- Quick capture dialog in the header: the first line becomes the title of a new idea.
+- Dashboard shows recent notes, the ideas inbox and pinned notes.
+- Migration `20261208000000_note_listing`: a generated `notes.excerpt` column and the
+  `tags_with_counts` / `collections_with_counts` views (`security_invoker`, so RLS
+  applies).
+- Tests: server actions with a mocked Supabase client, editor content, autosave hook,
+  dates, bookmark URL rules and HTML metadata parsing, database tests for the new views,
+  and E2E journeys for notes, quick capture, tags, collections and bookmarks.
+
+### Changed
+
+- `src/types/database.ts` is now formatted by Prettier, so CI compares it with the
+  generated output without false differences.
+
 ### Added — Phase 2: authentication and database
 
 - Supabase CLI project (`supabase/config.jsonc`): email confirmation required, password

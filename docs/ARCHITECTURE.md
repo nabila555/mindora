@@ -105,6 +105,23 @@ therefore partially prerendered: a static skeleton of the shell is served instan
 real shell streams in. The same boundary loads the signed-in user's profile for the user
 menu, and redirects to login if there is no session.
 
+## Notes and the editor
+
+- **Editor:** Tiptap 3 (`src/features/notes/components/note-editor.tsx`). The extension list
+  lives in `src/features/notes/content.ts`, which is shared with the server so documents are
+  validated against exactly the schema the editor uses.
+- **Autosave:** `useAutosave` (`src/features/notes/hooks/use-autosave.ts`) debounces changes
+  (800 ms), sends one save at a time and always the latest value, keeps unsaved changes on
+  failure, flushes on `Ctrl/⌘+S` and on unmount, and warns before the page is closed with
+  unsaved changes. Last write wins between tabs.
+- **Revalidation:** autosave doesn't revalidate (it would re-render every list on every
+  keystroke); other mutations call `revalidateApp()`, and lists pick up autosaved edits
+  on the next navigation.
+- **Optimistic UI:** tags, pinning, type and collection changes use `useOptimistic` with
+  `useTransition` and roll back with a toast on failure.
+- **Bookmark metadata** is fetched server-side by a hardened fetcher, described in
+  [API_DOCUMENTATION.md](./API_DOCUMENTATION.md).
+
 ## Design system
 
 - **Tokens** live in `src/app/globals.css` as CSS variables, with a `:root` (light) and a

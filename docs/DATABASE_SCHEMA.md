@@ -63,6 +63,7 @@ Clients can read and update their own profile but cannot insert or delete profil
 | archived_at             | timestamptz      | null = active                                            |
 | deleted_at              | timestamptz      | null = not in trash                                      |
 | search_vector           | tsvector         | generated, see below                                     |
+| excerpt                 | text             | generated: first 240 characters of content_text          |
 | created_at / updated_at | timestamptz      | `updated_at` maintained by trigger                       |
 
 Constraints and indexes:
@@ -139,6 +140,19 @@ Unique `(source_note_id, target_note_id)`; `note_links_not_self` forbids self-li
 | user_id    | uuid             | default `auth.uid()`               |
 | x, y       | double precision | saved node layout, bounded to ±10⁶ |
 | updated_at | timestamptz      |                                    |
+
+### Views
+
+Both views are `security_invoker = true`, so they run with the caller's rights and RLS on the
+underlying tables applies. Only `authenticated` may select from them.
+
+| View                      | Columns                           | Purpose                                     |
+| ------------------------- | --------------------------------- | ------------------------------------------- |
+| `tags_with_counts`        | tag columns + `note_count`        | Tags page; counts ignore notes in the trash |
+| `collections_with_counts` | collection columns + `note_count` | Collections page; same rule                 |
+
+Added in `20261208000000_note_listing.sql`, together with `notes.excerpt`, which lets list
+views show a preview without loading every document.
 
 ## Security model
 

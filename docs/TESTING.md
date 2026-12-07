@@ -105,23 +105,32 @@ Set `PLAYWRIGHT_BASE_URL` to run against an already-running app.
 | `src/components/shared/confirm-dialog.test.tsx`    | Confirm, cancel, pending state, error keeps the dialog open              |
 | `src/components/shared/states.test.tsx`            | Empty, error and upcoming-section states                                 |
 | `src/app/(marketing)/page.test.tsx`                | Landing heading, tagline and link into the app                           |
+| `src/features/notes/actions.test.ts`               | Signed-out refusal, validation, saves, updates, tags, quick capture      |
+| `src/features/notes/content.test.ts`               | Editor schema checks, unsafe links, plain text, titles                   |
+| `src/features/notes/hooks/use-autosave.test.ts`    | Debounce, ordering, one request at a time, retry, flush on unmount       |
+| `src/features/tags/actions.test.ts`                | Tag and collection actions: name rules, duplicates, missing rows         |
+| `src/features/bookmarks/bookmarks.test.ts`         | URL rules, private-address refusal, HTML metadata parsing, fetch limits  |
+| `src/features/bookmarks/actions.test.ts`           | Bookmark actions: normalising, saving without details, refusals          |
+| `src/lib/dates.test.ts`                            | Relative "edited" labels and date formatting across time zones           |
 
 ### Database (Vitest + PGlite)
 
-| Suite                     | What it checks                                                  |
-| ------------------------- | --------------------------------------------------------------- |
-| `tests/db/schema.test.ts` | RLS enabled everywhere, profile trigger, constraints, search    |
-| `tests/db/rls.test.ts`    | Anonymous refusal, per-user isolation, same-owner relationships |
+| Suite                      | What it checks                                                  |
+| -------------------------- | --------------------------------------------------------------- |
+| `tests/db/schema.test.ts`  | RLS enabled everywhere, profile trigger, constraints, search    |
+| `tests/db/rls.test.ts`     | Anonymous refusal, per-user isolation, same-owner relationships |
+| `tests/db/listing.test.ts` | Note excerpts, tag and collection counts, views respect RLS     |
 
 ### End-to-end (Playwright, desktop Chromium + Pixel 7)
 
-| Suite                         | What it checks                                                                                                                             |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tests/e2e/auth.setup.ts`     | Signs in the shared test user                                                                                                              |
-| `tests/e2e/auth.spec.ts`      | Redirect to login and back; sign-up with email confirmation; wrong password; sign out; password reset by email; invalid link; profile edit |
-| `tests/e2e/home.spec.ts`      | Landing → dashboard; 404 page with a way back                                                                                              |
-| `tests/e2e/app-shell.spec.ts` | Sidebar navigation and `aria-current`; `Ctrl+B` collapse persists (desktop); mobile sheet                                                  |
-| `tests/e2e/theme.spec.ts`     | Follows the OS; header menu and settings switch themes; dark applied before hydration                                                      |
+| Suite                         | What it checks                                                                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/e2e/auth.setup.ts`     | Signs in the shared test user                                                                                                                 |
+| `tests/e2e/auth.spec.ts`      | Redirect to login and back; sign-up with email confirmation; wrong password; sign out; password reset by email; invalid link; profile edit    |
+| `tests/e2e/home.spec.ts`      | Landing → dashboard; 404 page with a way back                                                                                                 |
+| `tests/e2e/app-shell.spec.ts` | Sidebar navigation and `aria-current`; `Ctrl+B` collapse persists (desktop); mobile sheet                                                     |
+| `tests/e2e/notes.spec.ts`     | Autosave and reload; quick capture; tags (add, rename, delete); collections, pinning and deleting; bookmarks without network access (desktop) |
+| `tests/e2e/theme.spec.ts`     | Follows the OS; header menu and settings switch themes; dark applied before hydration                                                         |
 
 Desktop-only and mobile-only tests are skipped on the other project on purpose.
 
