@@ -6,9 +6,10 @@ Second Brain is a personal knowledge management app. Capture thoughts in seconds
 and organise notes, save useful links, keep a daily journal and explore how your ideas
 connect through an interactive knowledge graph. Everything you save is private to you.
 
-> **Project status:** Phase 2 (authentication and database) is complete. Accounts, protected
-> routes, the profile page and the full database schema with Row Level Security are in
-> place; notes and the other data features arrive in later phases. Sections that aren't
+> **Project status:** Phase 3 (notes and quick capture) is complete. You can write notes in
+> a rich-text editor that saves as you type, capture ideas from anywhere, save bookmarks with
+> their page details, and organise everything with tags and collections. The graph, search,
+> journal, archive and trash arrive in later phases. Sections that aren't
 > built yet say so plainly. See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md).
 
 ## Screenshots
@@ -34,9 +35,9 @@ so the dashboard shows its empty states.
 | Email + password accounts, email confirmation    | ✅ Phase 2        |
 | Password reset, protected routes, profile page   | ✅ Phase 2        |
 | Database schema with Row Level Security          | ✅ Phase 2        |
-| Notes with rich text and autosave                | Planned — Phase 3 |
-| Tags, collections, bookmarks                     | Planned — Phase 3 |
-| Quick capture                                    | Planned — Phase 3 |
+| Notes with rich text and autosave                | ✅ Phase 3        |
+| Tags, collections, bookmarks                     | ✅ Phase 3        |
+| Quick capture                                    | ✅ Phase 3        |
 | Interactive knowledge graph                      | Planned — Phase 4 |
 | Full-text search and tag filtering               | Planned — Phase 5 |
 | Daily journal, archive, trash                    | Planned — Phase 5 |
@@ -51,7 +52,7 @@ so the dashboard shows its empty states.
 | UI         | Tailwind CSS 4, shadcn/ui (Radix), lucide-react |
 | Backend    | Supabase (PostgreSQL, Auth, Row Level Security) |
 | Graph      | React Flow (`@xyflow/react`) — Phase 4          |
-| Editor     | Tiptap — Phase 3                                |
+| Editor     | Tiptap 3                                        |
 | Validation | Zod                                             |
 | Testing    | Vitest, React Testing Library, Playwright       |
 | Deployment | Vercel + Supabase                               |

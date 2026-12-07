@@ -31,6 +31,12 @@ export function fail(
   return { ok: false, error: { code, message, ...(fieldErrors ? { fieldErrors } : {}) } };
 }
 
+export const SESSION_EXPIRED_MESSAGE = "Your session has expired. Please sign in again.";
+
+export function unauthenticated(): ActionResult<never> {
+  return fail("UNAUTHENTICATED", SESSION_EXPIRED_MESSAGE);
+}
+
 export function validationFailure(error: z.ZodError): ActionResult<never> {
   return fail(
     "VALIDATION",

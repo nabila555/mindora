@@ -1,9 +1,3 @@
-// Database types for the `public` schema.
-//
-// Regenerate with `npm run db:types` (local Supabase) after changing migrations.
-// CI regenerates this file from the migrations and fails if the app no longer
-// type-checks against the real schema.
-
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
@@ -21,6 +15,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           color?: string | null;
           created_at?: string;
@@ -53,6 +48,7 @@ export type Database = {
           x: number;
           y: number;
         };
+        ComputedFields: never;
         Insert: {
           note_id: string;
           updated_at?: string;
@@ -67,7 +63,15 @@ export type Database = {
           x?: number;
           y?: number;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "graph_positions_note_id_user_id_fkey";
+            columns: ["note_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "notes";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
       };
       note_links: {
         Row: {
@@ -78,6 +82,7 @@ export type Database = {
           target_note_id: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -94,7 +99,22 @@ export type Database = {
           target_note_id?: string;
           user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "note_links_source_note_id_user_id_fkey";
+            columns: ["source_note_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "notes";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "note_links_target_note_id_user_id_fkey";
+            columns: ["target_note_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "notes";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
       };
       note_tags: {
         Row: {
@@ -103,6 +123,7 @@ export type Database = {
           tag_id: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           note_id: string;
@@ -115,7 +136,22 @@ export type Database = {
           tag_id?: string;
           user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "note_tags_note_id_user_id_fkey";
+            columns: ["note_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "notes";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "note_tags_tag_id_user_id_fkey";
+            columns: ["tag_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "tags";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
       };
       note_views: {
         Row: {
@@ -123,6 +159,7 @@ export type Database = {
           user_id: string;
           viewed_at: string;
         };
+        ComputedFields: never;
         Insert: {
           note_id: string;
           user_id?: string;
@@ -133,16 +170,25 @@ export type Database = {
           user_id?: string;
           viewed_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "note_views_note_id_user_id_fkey";
+            columns: ["note_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "notes";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
       };
       notes: {
         Row: {
           archived_at: string | null;
           collection_id: string | null;
-          content: Json;
+          content: NonNullable<Json>;
           content_text: string;
           created_at: string;
           deleted_at: string | null;
+          excerpt: string | null;
           id: string;
           is_pinned: boolean;
           journal_date: string | null;
@@ -154,17 +200,20 @@ export type Database = {
           url_meta: Json | null;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           collection_id?: string | null;
-          content?: Json;
+          content?: NonNullable<Json>;
           content_text?: string;
           created_at?: string;
           deleted_at?: string | null;
+          excerpt?: never;
           id?: string;
           is_pinned?: boolean;
           journal_date?: string | null;
           kind?: Database["public"]["Enums"]["note_kind"];
+          search_vector?: never;
           title?: string;
           updated_at?: string;
           url?: string | null;
@@ -174,21 +223,31 @@ export type Database = {
         Update: {
           archived_at?: string | null;
           collection_id?: string | null;
-          content?: Json;
+          content?: NonNullable<Json>;
           content_text?: string;
           created_at?: string;
           deleted_at?: string | null;
+          excerpt?: never;
           id?: string;
           is_pinned?: boolean;
           journal_date?: string | null;
           kind?: Database["public"]["Enums"]["note_kind"];
+          search_vector?: never;
           title?: string;
           updated_at?: string;
           url?: string | null;
           url_meta?: Json | null;
           user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "notes_collection_same_owner";
+            columns: ["collection_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "collections";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
       };
       profiles: {
         Row: {
@@ -199,6 +258,7 @@ export type Database = {
           timezone: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           created_at?: string;
@@ -225,6 +285,7 @@ export type Database = {
           name: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           color?: string | null;
           created_at?: string;
@@ -243,7 +304,32 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      collections_with_counts: {
+        Row: {
+          color: string | null;
+          created_at: string | null;
+          description: string | null;
+          icon: string | null;
+          id: string | null;
+          name: string | null;
+          note_count: number | null;
+          position: number | null;
+          updated_at: string | null;
+          user_id: string | null;
+        };
+        Relationships: [];
+      };
+      tags_with_counts: {
+        Row: {
+          color: string | null;
+          created_at: string | null;
+          id: string | null;
+          name: string | null;
+          note_count: number | null;
+          user_id: string | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       is_valid_timezone: { Args: { tz: string }; Returns: boolean };
@@ -256,3 +342,112 @@ export type Database = {
     };
   };
 };
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      note_kind: ["note", "idea", "bookmark", "journal"],
+    },
+  },
+} as const;
