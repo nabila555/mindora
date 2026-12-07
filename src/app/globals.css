@@ -265,21 +265,33 @@
     --xy-selection-background-color: color-mix(in oklab, var(--brand) 8%, transparent);
     --xy-selection-border: 1px dashed var(--brand);
   }
-  .graph-canvas .react-flow__attribution a {
-    @apply text-muted-foreground;
-  }
   .graph-canvas .react-flow__node:focus-visible > div {
     @apply ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
-  .graph-canvas .react-flow__edge:focus-visible .react-flow__edge-path {
-    stroke: var(--ring);
-    stroke-width: 3;
-  }
-  .graph-canvas .graph-handle {
-    @apply size-3;
-  }
-  /* Covers the whole card so a link can be dropped anywhere on it. */
-  .graph-canvas .graph-drop-target {
-    @apply inset-0 size-auto translate-0 rounded-lg border-0 opacity-0;
-  }
+}
+
+/*
+ * Outside any layer on purpose: React Flow's stylesheet is unlayered, so rules in
+ * a layer would lose to its defaults whatever their specificity.
+ */
+.graph-canvas .react-flow__attribution a {
+  color: var(--muted-foreground);
+}
+.graph-canvas .react-flow__edge.selectable:focus-visible .react-flow__edge-path {
+  stroke: var(--ring);
+  stroke-width: 3;
+}
+.graph-canvas .react-flow__handle.graph-handle {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+/* Covers the whole card so a link can be dropped anywhere on it. */
+.graph-canvas .react-flow__handle.graph-drop-target {
+  inset: 0;
+  width: auto;
+  height: auto;
+  transform: none;
+  border: 0;
+  border-radius: var(--radius-lg);
+  opacity: 0;
 }

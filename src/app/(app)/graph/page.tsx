@@ -6,6 +6,7 @@ import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getNavItem } from "@/config/navigation";
+import { requireUser } from "@/features/auth/session";
 import { GraphView } from "@/features/graph/components/graph-view";
 import { GRAPH_NODE_LIMIT, loadGraph } from "@/features/graph/service";
 import { NewNoteButton } from "@/features/notes/components/new-note-button";
@@ -14,6 +15,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Graph" };
 
 async function Graph() {
+  await requireUser();
   const supabase = await createSupabaseServerClient();
   const graph = await loadGraph(supabase);
 
