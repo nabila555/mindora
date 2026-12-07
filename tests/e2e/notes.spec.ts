@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import { createNote, details, main, unique } from "./support/notes";
 
 /**
  * Phase 3 journeys against the real stack. The desktop and mobile projects share
@@ -9,28 +11,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 test.skip(({ isMobile }) => isMobile, "Covered on desktop; the flows are identical on mobile");
 
-const unique = (label: string) => `${label} ${randomUUID().slice(0, 6)}`;
-const main = (page: Page) => page.getByRole("main");
-const details = (page: Page) => page.getByRole("complementary", { name: "Note details" });
-const saveStatus = (page: Page) =>
-  page.getByRole("status").filter({ hasText: /Saved|Saving|Unsaved|Not saved/ });
-
-async function createNote(page: Page, title: string, body: string) {
-  await page.goto("/notes");
-  await main(page).getByRole("button", { name: "New note" }).first().click();
-  await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}$/);
-
-  await page.getByRole("textbox", { name: "Title" }).fill(title);
-  const content = page.getByRole("textbox", { name: "Note content" });
-  await content.click();
-  await content.pressSequentially(body);
-  await expect(saveStatus(page)).toHaveText(/Saved/, { timeout: 10_000 });
-  return page.url();
-}
-
 test("a new note autosaves and survives a reload", async ({ page }) => {
   const title = unique("Autosave");
-  const url = await createNote(page, title, "Remember the milk");
+  const id = await createNote(page, title, "Remember the milk");
 
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue(title);
@@ -42,7 +25,7 @@ test("a new note autosaves and survives a reload", async ({ page }) => {
   const link = main(page).getByRole("link", { name: new RegExp(title) });
   await expect(link).toBeVisible();
   await link.click();
-  await expect(page).toHaveURL(url);
+  await expect(page).toHaveURL(new RegExp(`/notes/${id}$`));
 });
 
 test("quick capture saves an idea that shows on the dashboard and in ideas", async ({ page }) => {

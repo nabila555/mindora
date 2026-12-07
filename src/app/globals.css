@@ -241,4 +241,57 @@
     @apply pointer-events-none float-left h-0 text-muted-foreground/60;
     content: attr(data-placeholder);
   }
+
+  /* Knowledge graph (React Flow), themed with the app's tokens. */
+  .graph-canvas .react-flow {
+    --xy-background-color: transparent;
+    --xy-background-pattern-dots-color: var(--border);
+    --xy-edge-stroke: var(--muted-foreground);
+    --xy-edge-stroke-width: 1.5;
+    --xy-edge-stroke-selected: var(--brand);
+    --xy-connectionline-stroke: var(--brand);
+    --xy-connectionline-stroke-width: 2;
+    --xy-handle-background-color: var(--brand);
+    --xy-handle-border-color: var(--card);
+    --xy-minimap-background-color: var(--card);
+    --xy-minimap-mask-background-color: color-mix(in oklab, var(--muted) 70%, transparent);
+    --xy-minimap-node-background-color: var(--muted-foreground);
+    --xy-controls-button-background-color: var(--card);
+    --xy-controls-button-background-color-hover: var(--accent);
+    --xy-controls-button-color: var(--foreground);
+    --xy-controls-button-color-hover: var(--accent-foreground);
+    --xy-controls-button-border-color: var(--border);
+    --xy-attribution-background-color: transparent;
+    --xy-selection-background-color: color-mix(in oklab, var(--brand) 8%, transparent);
+    --xy-selection-border: 1px dashed var(--brand);
+  }
+  .graph-canvas .react-flow__node:focus-visible > div {
+    @apply ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}
+
+/*
+ * Outside any layer on purpose: React Flow's stylesheet is unlayered, so rules in
+ * a layer would lose to its defaults whatever their specificity.
+ */
+.graph-canvas .react-flow__attribution a {
+  color: var(--muted-foreground);
+}
+.graph-canvas .react-flow__edge.selectable:focus-visible .react-flow__edge-path {
+  stroke: var(--ring);
+  stroke-width: 3;
+}
+.graph-canvas .react-flow__handle.graph-handle {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+/* Covers the whole card so a link can be dropped anywhere on it. */
+.graph-canvas .react-flow__handle.graph-drop-target {
+  inset: 0;
+  width: auto;
+  height: auto;
+  transform: none;
+  border: 0;
+  border-radius: var(--radius-lg);
+  opacity: 0;
 }

@@ -84,53 +84,67 @@ Set `PLAYWRIGHT_BASE_URL` to run against an already-running app.
   route announcer.
 - Never commit real credentials in fixtures.
 
+### React Flow in jsdom
+
+jsdom has no layout, so `graph-view.test.tsx` gives elements a size and stubs
+`ResizeObserver` and `DOMMatrixReadOnly`, as React Flow's testing guide suggests. Without
+sizes, the minimap computes NaN rectangles and re-renders forever. Dragging and connecting
+are covered by the E2E spec in a real browser.
+
 ## Current coverage
 
 ### Unit (Vitest)
 
-| Suite                                              | What it checks                                                           |
-| -------------------------------------------------- | ------------------------------------------------------------------------ |
-| `src/lib/env.test.ts`                              | Environment validation: valid, defaults, readable errors                 |
-| `src/lib/theme.test.ts`                            | Preference parsing, resolution, applying, and the pre-paint script       |
-| `src/lib/action-result.test.ts`                    | Result helpers, Zod field errors, form field reading                     |
-| `src/config/navigation.test.ts`                    | Unique routes, active-route matching, lookups                            |
-| `src/config/routes.test.ts`                        | Open-redirect protection, protected / guest-only routes, proxy decisions |
-| `src/features/auth/schemas.test.ts`                | Email normalisation, password policy, friendly auth error messages       |
-| `src/features/auth/actions.test.ts`                | Sign in / up / out, password reset (no account enumeration), update      |
-| `src/features/auth/components/login-form.test.tsx` | Labels, field and form errors, accessible descriptions                   |
-| `src/features/profile/actions.test.ts`             | Signed-out refusal, ignores client `user_id`, validation, DB errors      |
-| `src/features/profile/timezones.test.ts`           | Time zone validation and options; user-menu initials                     |
-| `src/app/auth/confirm/route.test.ts`               | Token-hash and PKCE links, invalid links, no off-site redirects          |
-| `src/components/theme/theme-provider.test.tsx`     | System default, persistence, `<html>` class, settings picker             |
-| `src/components/shared/confirm-dialog.test.tsx`    | Confirm, cancel, pending state, error keeps the dialog open              |
-| `src/components/shared/states.test.tsx`            | Empty, error and upcoming-section states                                 |
-| `src/app/(marketing)/page.test.tsx`                | Landing heading, tagline and link into the app                           |
-| `src/features/notes/actions.test.ts`               | Signed-out refusal, validation, saves, updates, tags, quick capture      |
-| `src/features/notes/content.test.ts`               | Editor schema checks, unsafe links, plain text, titles                   |
-| `src/features/notes/hooks/use-autosave.test.ts`    | Debounce, ordering, one request at a time, retry, flush on unmount       |
-| `src/features/tags/actions.test.ts`                | Tag and collection actions: name rules, duplicates, missing rows         |
-| `src/features/bookmarks/bookmarks.test.ts`         | URL rules, private-address refusal, HTML metadata parsing, fetch limits  |
-| `src/features/bookmarks/actions.test.ts`           | Bookmark actions: normalising, saving without details, refusals          |
-| `src/lib/dates.test.ts`                            | Relative "edited" labels and date formatting across time zones           |
+| Suite                                               | What it checks                                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `src/lib/env.test.ts`                               | Environment validation: valid, defaults, readable errors                                    |
+| `src/lib/theme.test.ts`                             | Preference parsing, resolution, applying, and the pre-paint script                          |
+| `src/lib/action-result.test.ts`                     | Result helpers, Zod field errors, form field reading                                        |
+| `src/config/navigation.test.ts`                     | Unique routes, active-route matching, lookups                                               |
+| `src/config/routes.test.ts`                         | Open-redirect protection, protected / guest-only routes, proxy decisions                    |
+| `src/features/auth/schemas.test.ts`                 | Email normalisation, password policy, friendly auth error messages                          |
+| `src/features/auth/actions.test.ts`                 | Sign in / up / out, password reset (no account enumeration), update                         |
+| `src/features/auth/components/login-form.test.tsx`  | Labels, field and form errors, accessible descriptions                                      |
+| `src/features/profile/actions.test.ts`              | Signed-out refusal, ignores client `user_id`, validation, DB errors                         |
+| `src/features/profile/timezones.test.ts`            | Time zone validation and options; user-menu initials                                        |
+| `src/app/auth/confirm/route.test.ts`                | Token-hash and PKCE links, invalid links, no off-site redirects                             |
+| `src/components/theme/theme-provider.test.tsx`      | System default, persistence, `<html>` class, settings picker                                |
+| `src/components/shared/confirm-dialog.test.tsx`     | Confirm, cancel, pending state, error keeps the dialog open                                 |
+| `src/components/shared/states.test.tsx`             | Empty, error and upcoming-section states                                                    |
+| `src/app/(marketing)/page.test.tsx`                 | Landing heading, tagline and link into the app                                              |
+| `src/features/notes/actions.test.ts`                | Signed-out refusal, validation, saves, updates, tags, quick capture                         |
+| `src/features/notes/content.test.ts`                | Editor schema checks, unsafe links, plain text, titles                                      |
+| `src/features/notes/hooks/use-autosave.test.ts`     | Debounce, ordering, one request at a time, retry, flush on unmount                          |
+| `src/features/tags/actions.test.ts`                 | Tag and collection actions: name rules, duplicates, missing rows                            |
+| `src/features/bookmarks/bookmarks.test.ts`          | URL rules, private-address refusal, HTML metadata parsing, fetch limits                     |
+| `src/features/bookmarks/actions.test.ts`            | Bookmark actions: normalising, saving without details, refusals                             |
+| `src/features/graph/actions.test.ts`                | Link either way, self-links, unsafe ids, position limits and de-duplication, literal search |
+| `src/features/graph/layout.test.ts`                 | Saved positions never move, determinism, spacing, 500-note performance                      |
+| `src/features/graph/geometry.test.ts`               | Where links meet a note's border                                                            |
+| `src/features/graph/components/graph-view.test.tsx` | Notes render with their type, auto-placed positions are saved, find, reset                  |
+| `src/features/graph/components/note-links.test.tsx` | Linked notes list, search, link, unlink, errors                                             |
+| `src/lib/dates.test.ts`                             | Relative "edited" labels and date formatting across time zones                              |
 
 ### Database (Vitest + PGlite)
 
-| Suite                      | What it checks                                                  |
-| -------------------------- | --------------------------------------------------------------- |
-| `tests/db/schema.test.ts`  | RLS enabled everywhere, profile trigger, constraints, search    |
-| `tests/db/rls.test.ts`     | Anonymous refusal, per-user isolation, same-owner relationships |
-| `tests/db/listing.test.ts` | Note excerpts, tag and collection counts, views respect RLS     |
+| Suite                      | What it checks                                                                    |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| `tests/db/schema.test.ts`  | RLS enabled everywhere, profile trigger, constraints, search                      |
+| `tests/db/rls.test.ts`     | Anonymous refusal, per-user isolation, same-owner relationships                   |
+| `tests/db/graph.test.ts`   | Position upserts, no overwriting another user's layout, reset, cascades on delete |
+| `tests/db/listing.test.ts` | Note excerpts, tag and collection counts, views respect RLS                       |
 
 ### End-to-end (Playwright, desktop Chromium + Pixel 7)
 
-| Suite                         | What it checks                                                                                                                                |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tests/e2e/auth.setup.ts`     | Signs in the shared test user                                                                                                                 |
-| `tests/e2e/auth.spec.ts`      | Redirect to login and back; sign-up with email confirmation; wrong password; sign out; password reset by email; invalid link; profile edit    |
-| `tests/e2e/home.spec.ts`      | Landing → dashboard; 404 page with a way back                                                                                                 |
-| `tests/e2e/app-shell.spec.ts` | Sidebar navigation and `aria-current`; `Ctrl+B` collapse persists (desktop); mobile sheet                                                     |
-| `tests/e2e/notes.spec.ts`     | Autosave and reload; quick capture; tags (add, rename, delete); collections, pinning and deleting; bookmarks without network access (desktop) |
-| `tests/e2e/theme.spec.ts`     | Follows the OS; header menu and settings switch themes; dark applied before hydration                                                         |
+| Suite                         | What it checks                                                                                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/e2e/auth.setup.ts`     | Signs in the shared test user                                                                                                                                                   |
+| `tests/e2e/auth.spec.ts`      | Redirect to login and back; sign-up with email confirmation; wrong password; sign out; password reset by email; invalid link; profile edit                                      |
+| `tests/e2e/home.spec.ts`      | Landing → dashboard; 404 page with a way back                                                                                                                                   |
+| `tests/e2e/app-shell.spec.ts` | Sidebar navigation and `aria-current`; `Ctrl+B` collapse persists (desktop); mobile sheet                                                                                       |
+| `tests/e2e/notes.spec.ts`     | Autosave and reload; quick capture; tags (add, rename, delete); collections, pinning and deleting; bookmarks without network access (desktop)                                   |
+| `tests/e2e/graph.spec.ts`     | Fresh user: link from a note page, graph shows notes and links, drag to link, drag to move (saved), remove a link with the keyboard, find and open notes; empty state (desktop) |
+| `tests/e2e/theme.spec.ts`     | Follows the OS; header menu and settings switch themes; dark applied before hydration                                                                                           |
 
 Desktop-only and mobile-only tests are skipped on the other project on purpose.
 

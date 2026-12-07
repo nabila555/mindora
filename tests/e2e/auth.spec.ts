@@ -124,16 +124,18 @@ test("users can edit their profile", async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto("/profile");
-  await expect(page.getByLabel("Email")).toHaveValue(user.email);
+  // Roles, not labels: getByLabel also matches a hidden copy of the form that
+  // React can keep while it re-renders the page.
+  await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue(user.email);
   const save = page.getByRole("button", { name: "Save changes" });
   await expect(save).toBeDisabled();
 
-  await page.getByLabel("Name", { exact: true }).fill("After Name");
-  await page.getByLabel("Time zone").selectOption("Asia/Tokyo");
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("After Name");
+  await page.getByRole("combobox", { name: "Time zone" }).selectOption("Asia/Tokyo");
   await save.click();
   await expect(page.getByText("Profile saved")).toBeVisible();
 
   await page.reload();
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("After Name");
-  await expect(page.getByLabel("Time zone")).toHaveValue("Asia/Tokyo");
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("After Name");
+  await expect(page.getByRole("combobox", { name: "Time zone" })).toHaveValue("Asia/Tokyo");
 });

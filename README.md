@@ -6,10 +6,11 @@ Second Brain is a personal knowledge management app. Capture thoughts in seconds
 and organise notes, save useful links, keep a daily journal and explore how your ideas
 connect through an interactive knowledge graph. Everything you save is private to you.
 
-> **Project status:** Phase 3 (notes and quick capture) is complete. You can write notes in
-> a rich-text editor that saves as you type, capture ideas from anywhere, save bookmarks with
-> their page details, and organise everything with tags and collections. The graph, search,
-> journal, archive and trash arrive in later phases. Sections that aren't
+> **Project status:** Phase 4 (knowledge graph) is complete. You can write notes in a
+> rich-text editor that saves as you type, capture ideas from anywhere, save bookmarks with
+> their page details, organise everything with tags and collections, and link notes on an
+> interactive graph or from any note. Search, the journal, archive and trash arrive in
+> Phase 5. Sections that aren't
 > built yet say so plainly. See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md).
 
 ## Screenshots
@@ -38,7 +39,7 @@ so the dashboard shows its empty states.
 | Notes with rich text and autosave                | ✅ Phase 3        |
 | Tags, collections, bookmarks                     | ✅ Phase 3        |
 | Quick capture                                    | ✅ Phase 3        |
-| Interactive knowledge graph                      | Planned — Phase 4 |
+| Interactive knowledge graph                      | ✅ Phase 4        |
 | Full-text search and tag filtering               | Planned — Phase 5 |
 | Daily journal, archive, trash                    | Planned — Phase 5 |
 | Recently viewed, keyboard shortcuts              | Planned — Phase 5 |
@@ -51,7 +52,7 @@ so the dashboard shows its empty states.
 | Language   | TypeScript (strict)                             |
 | UI         | Tailwind CSS 4, shadcn/ui (Radix), lucide-react |
 | Backend    | Supabase (PostgreSQL, Auth, Row Level Security) |
-| Graph      | React Flow (`@xyflow/react`) — Phase 4          |
+| Graph      | React Flow 13 (`@xyflow/react`)                 |
 | Editor     | Tiptap 3                                        |
 | Validation | Zod                                             |
 | Testing    | Vitest, React Testing Library, Playwright       |

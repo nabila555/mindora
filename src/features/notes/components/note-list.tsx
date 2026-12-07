@@ -1,4 +1,4 @@
-import { Bookmark, FileText, Lightbulb, Pin, type LucideIcon } from "lucide-react";
+import { Pin } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -6,14 +6,8 @@ import { Favicon } from "@/features/bookmarks/components/favicon";
 import { formatDateTime, formatEdited } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
-import { displayTitle, KIND_LABELS, type NoteKind, type NoteSummary } from "../types";
-
-const KIND_ICONS: Record<NoteKind, LucideIcon> = {
-  note: FileText,
-  idea: Lightbulb,
-  bookmark: Bookmark,
-  journal: FileText,
-};
+import { KIND_ICONS } from "../kind-icons";
+import { displayTitle, KIND_LABELS, type NoteSummary } from "../types";
 
 function hostOf(url: string | null): string | null {
   if (!url) return null;

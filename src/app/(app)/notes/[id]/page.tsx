@@ -8,6 +8,8 @@ import { PageContainer } from "@/components/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BookmarkAddress } from "@/features/bookmarks/components/bookmark-address";
 import { listCollections } from "@/features/collections/service";
+import { NoteLinks } from "@/features/graph/components/note-links";
+import { listLinkedNotes } from "@/features/graph/service";
 import { NoteDetails } from "@/features/notes/components/note-details";
 import { NoteEditor } from "@/features/notes/components/note-editor";
 import { idSchema } from "@/features/notes/schemas";
@@ -46,10 +48,11 @@ async function Note({ params }: { params: PageProps<"/notes/[id]">["params"] }) 
 
   const profile = await getCurrentProfile();
   const supabase = await createSupabaseServerClient();
-  const [note, tags, collections] = await Promise.all([
+  const [note, tags, collections, links] = await Promise.all([
     getNote(supabase, id),
     listTags(supabase),
     listCollections(supabase),
+    listLinkedNotes(supabase, id),
   ]);
   if (!note) notFound();
 
@@ -103,6 +106,10 @@ async function Note({ params }: { params: PageProps<"/notes/[id]">["params"] }) 
               description={note.urlMeta?.description}
             />
           ) : null}
+          <div className="flex flex-col gap-2">
+            <span className="text-sm leading-none font-medium select-none">Linked notes</span>
+            <NoteLinks noteId={note.id} links={links} />
+          </div>
         </NoteDetails>
       </div>
     </>

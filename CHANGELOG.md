@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added — Phase 4: knowledge graph
+
+- Graph page (React Flow 13): every active note, idea and bookmark as a card, links as
+  lines that meet each card at its border, zoom and pan controls, a minimap, a "Find a
+  note" list and a panel to open the selected note. Themed with the design tokens.
+- Link notes by dragging from a note's dot onto another note; remove a link by selecting it
+  and pressing Delete, with Undo. Double-click a note to open it.
+- Positions are saved after dragging. New notes are placed by a deterministic force layout
+  that never moves saved positions; "Reset layout" starts afresh.
+- "Linked notes" on every note page: search notes by title, link and unlink, with the same
+  rules as the graph. Links work in both directions.
+- Tests: link and position actions, layout, edge geometry, graph and link-list components,
+  database tests for positions and cascades, and an E2E journey with a fresh user.
+
+### Changed
+
+- CI uploads the Playwright report on every run, not only on failure.
+- Note type icons moved to `src/features/notes/kind-icons.ts`; journal entries get their
+  own icon.
+
 ### Added — Phase 3: notes and quick capture
 
 - Notes and ideas with a Tiptap 3 editor (headings, bold, italic, strike, code, lists,
