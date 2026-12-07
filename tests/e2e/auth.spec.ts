@@ -33,7 +33,7 @@ test("sign up, confirm by email, land on the dashboard", async ({ page }) => {
   const email = uniqueEmail("signup");
 
   await page.goto("/signup");
-  await page.getByLabel("Name").fill("Ada Lovelace");
+  await page.getByLabel("Name", { exact: true }).fill("Ada Lovelace");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
@@ -128,12 +128,12 @@ test("users can edit their profile", async ({ page }) => {
   const save = page.getByRole("button", { name: "Save changes" });
   await expect(save).toBeDisabled();
 
-  await page.getByLabel("Name").fill("After Name");
+  await page.getByLabel("Name", { exact: true }).fill("After Name");
   await page.getByLabel("Time zone").selectOption("Asia/Tokyo");
   await save.click();
   await expect(page.getByText("Profile saved")).toBeVisible();
 
   await page.reload();
-  await expect(page.getByLabel("Name")).toHaveValue("After Name");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("After Name");
   await expect(page.getByLabel("Time zone")).toHaveValue("Asia/Tokyo");
 });
