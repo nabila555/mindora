@@ -18,6 +18,11 @@ const MESSAGES: Record<string, string> = {
 
 export const GENERIC_AUTH_ERROR = "Something went wrong. Please try again.";
 
+/** True when Supabase refused because too many requests or emails were sent. */
+export function isRateLimited(error: AuthErrorLike): boolean {
+  return error.status === 429 || Boolean(error.code?.startsWith("over_"));
+}
+
 /** Turns a Supabase Auth error into a message that is safe and useful to show users. */
 export function authErrorMessage(error: AuthErrorLike): string {
   if (error.code && MESSAGES[error.code]) return MESSAGES[error.code]!;

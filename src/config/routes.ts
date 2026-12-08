@@ -7,6 +7,7 @@ export const LOGIN_PATH = "/login";
 export const SIGNUP_PATH = "/signup";
 export const FORGOT_PASSWORD_PATH = "/forgot-password";
 export const RESET_PASSWORD_PATH = "/reset-password";
+export const RESEND_CONFIRMATION_PATH = "/resend-confirmation";
 export const AUTH_CONFIRM_PATH = "/auth/confirm";
 export const DEFAULT_AUTHENTICATED_PATH = "/dashboard";
 
@@ -28,7 +29,12 @@ export const PROTECTED_PREFIXES = [
 ] as const;
 
 /** Sign-in pages that signed-in users are sent away from. */
-export const GUEST_ONLY_PATHS = [LOGIN_PATH, SIGNUP_PATH, FORGOT_PASSWORD_PATH] as const;
+export const GUEST_ONLY_PATHS = [
+  LOGIN_PATH,
+  SIGNUP_PATH,
+  FORGOT_PASSWORD_PATH,
+  RESEND_CONFIRMATION_PATH,
+] as const;
 
 function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);

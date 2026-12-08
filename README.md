@@ -92,7 +92,7 @@ Copy `.env.example` to `.env.local` and fill in the values. `.env.local` is git-
 
 | Variable                               | Required | Description                                                     |
 | -------------------------------------- | -------- | --------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL`                 | No       | Public app URL; defaults to `http://localhost:3000`             |
+| `NEXT_PUBLIC_SITE_URL`                 | Prod     | Public app URL for email links; see [Deployment](#deployment)   |
 | `NEXT_PUBLIC_SUPABASE_URL`             | Yes      | Supabase project URL                                            |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes      | Supabase publishable (anon) key — safe for the browser with RLS |
 | `E2E_SUPABASE_SERVICE_ROLE_KEY`        | E2E only | The **local** stack's service-role key, used by Playwright only |
@@ -166,8 +166,9 @@ templates come from `supabase/config.jsonc` and `supabase/templates/`.
    npx supabase db push
    ```
 
-3. In the dashboard, **Authentication → URL Configuration**: set the Site URL to your app's
-   URL and add `<your app URL>/auth/confirm` to the redirect URLs.
+3. In the dashboard, **Authentication → URL Configuration**: set the **Site URL** to your
+   app's public URL (not `http://localhost:3000`) and add `<your app URL>/auth/confirm` to
+   the **Redirect URLs**. See [Email links](#email-links-sign-up-confirmation-and-password-reset).
 4. **Authentication → Email Templates**: paste `supabase/templates/confirmation.html` into
    _Confirm signup_ and `supabase/templates/recovery.html` into _Reset password_. (The
    default templates also work, through the PKCE `code` fallback in `/auth/confirm`.)
@@ -176,13 +177,36 @@ templates come from `supabase/config.jsonc` and `supabase/templates/`.
 6. **Project Settings → API Keys**: copy the project URL and the **publishable** key into
    `.env.local`.
 
-For real email delivery in production, configure custom SMTP in the Supabase dashboard.
+For real email delivery in production, configure custom SMTP in the Supabase dashboard
+(**Project Settings → Authentication → SMTP Settings**). Supabase's built-in sender is for
+testing: it sends only a few emails an hour, so sign-ups and "resend" quickly hit its limit.
 
 ## Deployment
 
 Planned target: **Vercel** (app) + **Supabase** (database and auth). Full deployment
 instructions will be added in Phase 6. In short: import the repository in Vercel, set the
 environment variables above, and apply the migrations to the production Supabase project.
+
+### Email links (sign-up confirmation and password reset)
+
+If clicking the link in a confirmation email shows _"This site can't be reached"_, the link
+points at `http://localhost:3000`. Two settings decide where the links go, and both must
+name your deployed URL (for example `https://mindora.example.com`):
+
+1. **Supabase → Authentication → URL Configuration**
+   - **Site URL**: your deployed URL. Supabase uses it whenever a requested redirect isn't
+     allowed, and the templates in `supabase/templates/` build their links from it.
+   - **Redirect URLs**: add `https://<your domain>/auth/confirm`. For Vercel preview
+     deployments you can also add `https://*-<your-team>.vercel.app/auth/confirm`.
+2. **Vercel → Settings → Environment Variables**: set `NEXT_PUBLIC_SITE_URL` to the same
+   URL for Production, then **redeploy**. `NEXT_PUBLIC_*` values are fixed at build time,
+   so changing one has no effect until the next build. If it is missing or still points
+   at localhost, the app uses Vercel's production domain (or a preview's own domain) and
+   logs a warning.
+
+Links in emails sent before the fix still point at localhost. Users can get a new one
+from **Resend confirmation email** on the sign-up screen, the sign-in page or
+`/resend-confirmation`. A confirmation link works once and expires after an hour.
 
 ## Project structure
 

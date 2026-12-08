@@ -77,15 +77,20 @@ All return `ActionResult` and are used with `useActionState`.
 
 | Action                 | Input (form fields)                             | Result                                                                                                                    |
 | ---------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `signIn`               | `email`, `password`, `next?`                    | Redirects to the safe `next` path; `UNAUTHENTICATED` with a friendly message on failure                                   |
+| `signIn`               | `email`, `password`, `next?`                    | Redirects to the safe `next` path; `EMAIL_NOT_CONFIRMED` if the email isn't confirmed, otherwise `UNAUTHENTICATED`        |
 | `signUp`               | `displayName`, `email`, `password`, `timezone?` | `{ needsEmailConfirmation, email }`; redirects to `/dashboard` if confirmation is off; `CONFLICT` for an existing account |
 | `signOut`              | —                                               | Ends the session and redirects to `/login`                                                                                |
 | `requestPasswordReset` | `email`                                         | Always `ok` unless rate-limited, so it never reveals whether an account exists                                            |
+| `resendConfirmation`   | `email`                                         | Sends a new sign-up confirmation link. Always `ok` unless rate-limited, like `requestPasswordReset`                       |
 | `updatePassword`       | `password`, `confirmPassword`                   | `ok`; field error for a reused or weak password. Needs the session from the reset link                                    |
 
 Passwords need 8+ characters (at most 72 bytes) with letters and digits, matching the
 Supabase Auth policy in `supabase/config.jsonc`. Supabase error codes are mapped to
 messages in `src/features/auth/errors.ts`; raw server messages are never shown.
+
+Email links are built from `siteUrl()` (`src/lib/site-url.ts`): `NEXT_PUBLIC_SITE_URL`, or
+on Vercel the production / preview domain when that is unset or localhost. It never uses
+the request's Host header, which a client could forge.
 
 ### Profile — `src/features/profile/actions.ts`
 

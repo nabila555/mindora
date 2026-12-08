@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed — email links on deployed sites
+
+- Confirmation and password-reset links could point at `http://localhost:3000` on a
+  deployed site ("This site can't be reached"). Links now come from `siteUrl()`, which
+  uses `NEXT_PUBLIC_SITE_URL` or, on Vercel, the production / preview domain when that is
+  unset or localhost, and logs a warning if a production build would still use localhost.
+  It never trusts the request's Host header.
+- The README now explains the Supabase **Site URL** and **Redirect URLs** settings and
+  the redeploy needed after changing `NEXT_PUBLIC_SITE_URL`.
+
+### Added — resend confirmation email
+
+- `resendConfirmation` server action and a **Resend confirmation email** button on the
+  sign-up success screen and on sign-in when the email isn't confirmed, plus a
+  `/resend-confirmation` page linked from sign-in. Sends wait out a 60-second cooldown;
+  only rate limits are reported, so the form never reveals whether an account exists.
+- `signIn` returns the `EMAIL_NOT_CONFIRMED` error code for unconfirmed accounts.
+
 ### Changed — rename
 
 - The app is now called **Mindora** everywhere: page titles, the sidebar, sign-in pages,
