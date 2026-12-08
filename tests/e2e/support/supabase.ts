@@ -81,6 +81,25 @@ export async function createConfirmedUser(label: string, displayName = "Test Use
 type MailpitSummary = { ID: string };
 type MailpitMessage = { HTML: string; Text: string };
 
+/** Waits until at least `count` emails to `to` with a matching subject have arrived. */
+export async function waitForEmailCount(to: string, subject: RegExp, count: number) {
+  const { mailpitUrl } = e2eConfig();
+  const deadline = Date.now() + 20_000;
+  let seen = 0;
+
+  while (Date.now() < deadline) {
+    const query = encodeURIComponent(`to:"${to}"`);
+    const list = await fetch(`${mailpitUrl}/api/v1/search?query=${query}`);
+    if (list.ok) {
+      const { messages } = (await list.json()) as { messages: { Subject: string }[] };
+      seen = messages.filter((message) => subject.test(message.Subject)).length;
+      if (seen >= count) return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`Expected ${count} emails matching ${subject} for ${to}, got ${seen}.`);
+}
+
 /**
  * Waits for the newest email to `to` whose subject matches, and returns the
  * /auth/confirm link inside it.

@@ -5,6 +5,7 @@ import {
   TEST_PASSWORD,
   uniqueEmail,
   waitForAuthLink,
+  waitForEmailCount,
 } from "./support/supabase";
 
 // These flows start signed out.
@@ -50,6 +51,48 @@ test("sign up, confirm by email, land on the dashboard", async ({ page }) => {
   await page.goto(await waitForAuthLink(email, /Confirm your Mindora account/));
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+});
+
+test("an unconfirmed user can have the confirmation email sent again", async ({ page }) => {
+  const email = uniqueEmail("resend");
+  const subject = /Confirm your Mindora account/;
+
+  await page.goto("/signup");
+  await page.getByLabel("Name", { exact: true }).fill("Resend Tester");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(TEST_PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  // The resend cooldown starts with the first email.
+  await expect(page.getByRole("button", { name: /^Resend in \d+s$/ })).toBeDisabled();
+  await waitForEmailCount(email, subject, 1);
+
+  // From sign-in, which says the email isn't confirmed and offers to resend it.
+  await signInWith(page, email, TEST_PASSWORD);
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Confirm your email address first",
+  );
+  await page.getByRole("button", { name: "Resend confirmation email" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toHaveText(
+    "We sent a new confirmation link.",
+  );
+  await waitForEmailCount(email, subject, 2);
+
+  // The newest link confirms the account.
+  await page.goto(await waitForAuthLink(email, subject));
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test("the resend page doesn't reveal whether an account exists", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Send it again" }).click();
+  await expect(page).toHaveURL(/\/resend-confirmation$/);
+
+  await page.getByLabel("Email").fill(uniqueEmail("nobody"));
+  await page.getByRole("button", { name: "Send confirmation link" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toContainText(
+    "is waiting to be confirmed",
+  );
 });
 
 test("wrong password shows an error and keeps the email", async ({ page }) => {

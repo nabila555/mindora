@@ -5,6 +5,7 @@ const auth = vi.hoisted(() => ({
   signUp: vi.fn(),
   signOut: vi.fn(),
   resetPasswordForEmail: vi.fn(),
+  resend: vi.fn(),
   updateUser: vi.fn(),
 }));
 
@@ -18,7 +19,14 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { requestPasswordReset, signIn, signOut, signUp, updatePassword } from "./actions";
+import {
+  requestPasswordReset,
+  resendConfirmation,
+  signIn,
+  signOut,
+  signUp,
+  updatePassword,
+} from "./actions";
 
 function form(values: Record<string, string>): FormData {
   const data = new FormData();
@@ -31,6 +39,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://brain.example");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+  vi.stubEnv("VERCEL_ENV", "");
 });
 
 describe("signIn", () => {
@@ -47,6 +56,12 @@ describe("signIn", () => {
       ok: false,
       error: { code: "UNAUTHENTICATED", message: "Email or password is incorrect." },
     });
+  });
+
+  it("flags an unconfirmed email so the form can offer to resend it", async () => {
+    auth.signInWithPassword.mockResolvedValue({ error: { code: "email_not_confirmed" } });
+    const result = await signIn(null, form({ email: "a@b.co", password: "pw" }));
+    expect(result.ok === false && result.error.code).toBe("EMAIL_NOT_CONFIRMED");
   });
 
   it("redirects to a safe next path on success", async () => {
@@ -127,6 +142,65 @@ describe("requestPasswordReset", () => {
     });
     const result = await requestPasswordReset(null, form({ email: "a@b.co" }));
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("confirmation links on a deployed site", () => {
+  it("use the production domain when the configured URL is localhost", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "mindora.vercel.app");
+    auth.signUp.mockResolvedValue({ data: { session: null }, error: null });
+
+    await signUp(
+      null,
+      form({ displayName: "Ada", email: "ada@example.com", password: "password1" }),
+    );
+    expect(auth.signUp.mock.calls[0]?.[0]).toMatchObject({
+      options: { emailRedirectTo: "https://mindora.vercel.app/auth/confirm?next=%2Fdashboard" },
+    });
+  });
+});
+
+describe("resendConfirmation", () => {
+  it("validates the email before calling Supabase", async () => {
+    const result = await resendConfirmation(null, form({ email: "nope" }));
+    expect(result.ok === false && result.error.fieldErrors?.email).toBeTruthy();
+    expect(auth.resend).not.toHaveBeenCalled();
+  });
+
+  it("sends a new sign-up link back to this site", async () => {
+    auth.resend.mockResolvedValue({ error: null });
+    const result = await resendConfirmation(null, form({ email: " Ada@Example.com " }));
+    expect(result).toEqual({ ok: true, data: undefined });
+    expect(auth.resend).toHaveBeenCalledWith({
+      type: "signup",
+      email: "ada@example.com",
+      options: { emailRedirectTo: "https://brain.example/auth/confirm?next=%2Fdashboard" },
+    });
+  });
+
+  it("reports rate limits", async () => {
+    auth.resend.mockResolvedValue({
+      error: { code: "over_email_send_rate_limit", status: 429 },
+    });
+    const result = await resendConfirmation(null, form({ email: "ada@example.com" }));
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: "INTERNAL",
+        message: "Too many emails requested. Please wait a minute and try again.",
+      },
+    });
+  });
+
+  it("answers the same way whatever else goes wrong, so accounts can't be probed", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    auth.resend.mockResolvedValue({ error: { code: "unexpected_failure", status: 500 } });
+    const result = await resendConfirmation(null, form({ email: "ada@example.com" }));
+    expect(result.ok).toBe(true);
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
   });
 });
 

@@ -10,6 +10,7 @@ import type { FormState } from "@/lib/action-result";
 
 import { signUp, type SignUpResult } from "../actions";
 import { PASSWORD_MIN_LENGTH } from "../schemas";
+import { ResendConfirmationButton } from "./resend-confirmation";
 
 function browserTimeZone(): string {
   try {
@@ -20,22 +21,34 @@ function browserTimeZone(): string {
 }
 
 export function SignupForm() {
-  const [state, formAction] = useActionState<FormState<SignUpResult>, FormData>(signUp, null);
+  // When the confirmation email went out, so resending waits out Supabase's cooldown.
+  const [sentAt, setSentAt] = useState<number | null>(null);
+  const [state, formAction] = useActionState<FormState<SignUpResult>, FormData>(
+    async (previous, formData) => {
+      const result = await signUp(previous, formData);
+      if (result.ok) setSentAt(Date.now());
+      return result;
+    },
+    null,
+  );
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
 
   if (state?.ok) {
     return (
-      <div className="flex flex-col items-center gap-3 py-2 text-center" role="status">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-brand-subtle text-brand">
-          <MailCheck className="size-5" aria-hidden />
-        </span>
-        <h2 className="text-base font-semibold">Check your email</h2>
-        <p className="text-sm text-muted-foreground">
-          We sent a confirmation link to{" "}
-          <span className="font-medium text-foreground">{state.data.email}</span>. Open it to finish
-          creating your account.
-        </p>
+      <div className="flex flex-col items-center gap-3 py-2 text-center">
+        <div role="status" className="flex flex-col items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-brand-subtle text-brand">
+            <MailCheck className="size-5" aria-hidden />
+          </span>
+          <h2 className="text-base font-semibold">Check your email</h2>
+          <p className="text-sm text-muted-foreground">
+            We sent a confirmation link to{" "}
+            <span className="font-medium text-foreground">{state.data.email}</span>. Open it to
+            finish creating your account.
+          </p>
+        </div>
+        <ResendConfirmationButton email={state.data.email} sentAt={sentAt} className="mt-2" />
       </div>
     );
   }

@@ -215,7 +215,14 @@ by `@supabase/ssr`.
   the sign-in pages; the `(app)` layout and pages check again on the server.
 - **Email links** (sign-up confirmation, password reset) point at `/auth/confirm` with a
   `token_hash`, which works even if the link is opened in another browser. The PKCE
-  `code` flow is supported as a fallback for Supabase's default templates.
+  `code` flow is supported as a fallback for Supabase's default templates. The link's
+  origin comes from `siteUrl()` (`lib/site-url.ts`), never from the request's Host
+  header; Supabase only honours it if it is in the project's Redirect URLs, and otherwise
+  falls back to its Site URL.
+- **Resending confirmation.** `resendConfirmation` sends a new sign-up link. It is
+  offered on the sign-up success screen, on sign-in when the email isn't confirmed, and
+  at `/resend-confirmation`. Like password reset it reports only rate limits, so it never
+  reveals whether an account exists; the button waits 60 seconds between sends.
 - **Sign-up** sends the display name and time zone as user metadata; a database trigger
   creates the profile from it. Email confirmation is required.
 - **Open redirects** are prevented: every `next` parameter goes through

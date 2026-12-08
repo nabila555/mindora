@@ -17,14 +17,24 @@ import {
   type ActionResult,
   type FormState,
 } from "@/lib/action-result";
-import { readPublicEnv } from "@/lib/env";
+import { siteUrl } from "@/lib/site-url";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-import { authErrorMessage } from "./errors";
-import { forgotPasswordSchema, resetPasswordSchema, signInSchema, signUpSchema } from "./schemas";
+import { authErrorMessage, isRateLimited } from "./errors";
+import {
+  forgotPasswordSchema,
+  resendConfirmationSchema,
+  resetPasswordSchema,
+  signInSchema,
+  signUpSchema,
+} from "./schemas";
 
+/**
+ * Where links in auth emails land. Supabase only honours it if it is listed in the
+ * project's Redirect URLs; otherwise it falls back to the project's Site URL.
+ */
 function confirmUrl(next: string): string {
-  const url = new URL(AUTH_CONFIRM_PATH, readPublicEnv().NEXT_PUBLIC_SITE_URL);
+  const url = new URL(AUTH_CONFIRM_PATH, siteUrl());
   url.searchParams.set("next", next);
   return url.toString();
 }
@@ -38,7 +48,12 @@ export async function signIn(_previous: FormState, formData: FormData): Promise<
     email: parsed.data.email,
     password: parsed.data.password,
   });
-  if (error) return fail("UNAUTHENTICATED", authErrorMessage(error));
+  if (error) {
+    return fail(
+      error.code === "email_not_confirmed" ? "EMAIL_NOT_CONFIRMED" : "UNAUTHENTICATED",
+      authErrorMessage(error),
+    );
+  }
 
   redirect(safeRedirectPath(parsed.data.next, DEFAULT_AUTHENTICATED_PATH));
 }
@@ -99,9 +114,30 @@ export async function requestPasswordReset(
 
   // Rate limits are worth reporting. Anything else gets the same answer as success,
   // so the form never reveals whether an account exists.
-  if (error && (error.status === 429 || error.code?.startsWith("over_"))) {
-    return fail("INTERNAL", authErrorMessage(error));
-  }
+  if (error && isRateLimited(error)) return fail("INTERNAL", authErrorMessage(error));
+  return ok();
+}
+
+/** Sends a new sign-up confirmation link to an account that hasn't been confirmed. */
+export async function resendConfirmation(
+  _previous: FormState,
+  formData: FormData,
+): Promise<ActionResult> {
+  const parsed = resendConfirmationSchema.safeParse(formFields(formData, ["email"]));
+  if (!parsed.success) return validationFailure(parsed.error);
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: parsed.data.email,
+    options: { emailRedirectTo: confirmUrl(DEFAULT_AUTHENTICATED_PATH) },
+  });
+
+  // As with password resets, only rate limits are reported, so the answer never
+  // reveals whether an account exists or is already confirmed.
+  if (error && isRateLimited(error)) return fail("INTERNAL", authErrorMessage(error));
+  if (error)
+    console.error("[auth] Resending a confirmation email failed:", error.code ?? error.status);
   return ok();
 }
 

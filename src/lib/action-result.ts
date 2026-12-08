@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export type ActionErrorCode =
-  "UNAUTHENTICATED" | "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "INTERNAL";
+  "UNAUTHENTICATED" | "EMAIL_NOT_CONFIRMED" | "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "INTERNAL";
 
 export type FieldErrors = Record<string, string[] | undefined>;
 
