@@ -72,10 +72,15 @@ test("an unconfirmed user can have the confirmation email sent again", async ({ 
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Confirm your email address first",
   );
-  await page.getByRole("button", { name: "Resend confirmation email" }).click();
-  await expect(page.getByRole("main").getByRole("status")).toHaveText(
-    "We sent a new confirmation link.",
-  );
+  // The local stack allows one email a second per address, and this can run
+  // within a second of sign-up; a rate-limited attempt is simply tried again.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Resend confirmation email" }).click();
+    await expect(page.getByRole("main").getByRole("status")).toHaveText(
+      "We sent a new confirmation link.",
+      { timeout: 2_000 },
+    );
+  }).toPass({ timeout: 15_000 });
   await waitForEmailCount(email, subject, 2);
 
   // The newest link confirms the account.
@@ -88,7 +93,8 @@ test("the resend page doesn't reveal whether an account exists", async ({ page }
   await page.getByRole("link", { name: "Send it again" }).click();
   await expect(page).toHaveURL(/\/resend-confirmation$/);
 
-  await page.getByLabel("Email").fill(uniqueEmail("nobody"));
+  // A role, not a label: Next keeps a hidden copy of the login form after navigating.
+  await page.getByRole("textbox", { name: "Email" }).fill(uniqueEmail("nobody"));
   await page.getByRole("button", { name: "Send confirmation link" }).click();
   await expect(page.getByRole("main").getByRole("status")).toContainText(
     "is waiting to be confirmed",
